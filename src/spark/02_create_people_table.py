@@ -9,9 +9,9 @@ spark = (
         "org.apache.hadoop:hadoop-aws:3.3.4"
     )
     .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
-    .config("spark.sql.catalog.local", "org.apache.iceberg.spark.SparkCatalog")
-    .config("spark.sql.catalog.local.type", "hadoop")
-    .config("spark.sql.catalog.local.warehouse", "s3a://bronze/iceberg/warehouse")
+    .config("spark.sql.catalog.iceberg", "org.apache.iceberg.spark.SparkCatalog")
+    .config("spark.sql.catalog.iceberg.type", "hadoop")
+    .config("spark.sql.catalog.iceberg.warehouse", "s3a://bronze/iceberg/warehouse")
     .config("spark.hadoop.fs.s3a.endpoint", "http://localhost:9000")
     .config("spark.hadoop.fs.s3a.access.key", "admin")
     .config("spark.hadoop.fs.s3a.secret.key", "password")
@@ -23,5 +23,5 @@ spark = (
 
 df = spark.read.csv("data/bronze/people.csv", header=True, inferSchema=True)
 
-df.writeTo("local.bronze_people").createOrReplace()
+df.writeTo("iceberg.bronze_people").createOrReplace()
 print("Table created successfully with", df.count(), "rows")
