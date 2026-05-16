@@ -24,4 +24,17 @@ silver_df.writeTo("iceberg.silver_people").createOrReplace()
 
 print("Tabla silver_people creada con", silver_df.count(), "filas")
 
+# Tabla alternativa: particionada por inicial del nombre (baja cardinalidad)
+silver_partitioned_df = silver_df.withColumn(
+    "name_initial", F.upper(F.col("name")).substr(1, 1)
+)
+
+(
+    silver_partitioned_df.writeTo("iceberg.silver_people_partitioned")
+    .partitionedBy("name_initial")
+    .createOrReplace()
+)
+
+print("Tabla silver_people_partitioned creada con particionado por name_initial")
+
 spark.stop()

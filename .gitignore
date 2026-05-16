@@ -11,3 +11,6 @@ wheels/
 
 # MinIO local data
 minio-data/
+
+# Dagster temporary home directories
+.tmp_dagster_home*/
