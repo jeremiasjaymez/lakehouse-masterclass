@@ -28,7 +28,9 @@ def get_log(branch: str) -> list:
 #    (Ocurre cuando staging fue creada antes de que existiera cualquier commit.)
 staging_log = get_log("staging")
 if not staging_log:
-    print("  ℹ staging no tiene commits — la recreamos desde main para compartir ancestro.")
+    print(
+        "  ℹ staging no tiene commits — la recreamos desde main para compartir ancestro."
+    )
     staging_hash = get_hash("staging")
     main_hash = get_hash("main")
     # Asignamos staging al tip de main

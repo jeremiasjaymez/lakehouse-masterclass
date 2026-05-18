@@ -10,6 +10,7 @@ class VaultResource(ConfigurableResource):
     Sobreescribible vía variables de entorno VAULT_ADDR y VAULT_TOKEN,
     o desde el Launchpad de Dagster.
     """
+
     addr: str = os.getenv("VAULT_ADDR", "http://localhost:8200")
     token: str = os.getenv("VAULT_TOKEN", "root")
 

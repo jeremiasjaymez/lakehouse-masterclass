@@ -10,10 +10,8 @@ print("=== Bronze (original) ===")
 bronze_df.show()
 
 # Transformaciones
-silver_df = (
-    bronze_df
-    .withColumn("name_upper", F.upper(F.col("name")))
-    .withColumn("ingestion_ts", F.current_timestamp())
+silver_df = bronze_df.withColumn("name_upper", F.upper(F.col("name"))).withColumn(
+    "ingestion_ts", F.current_timestamp()
 )
 
 print("=== Silver (transformado) ===")

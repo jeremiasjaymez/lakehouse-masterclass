@@ -18,4 +18,3 @@ df = con.execute(
 ).df()
 
 print(df)
-

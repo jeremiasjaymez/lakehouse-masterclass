@@ -19,8 +19,7 @@ PACKAGES = (
 )
 
 spark = (
-    SparkSession.builder
-    .appName("NessieCommit-Dev")
+    SparkSession.builder.appName("NessieCommit-Dev")
     .config("spark.jars.packages", PACKAGES)
     # Extensiones: Iceberg SQL + Nessie SQL (USE REFERENCE, SHOW REFERENCE, etc.)
     .config(
@@ -30,11 +29,16 @@ spark = (
     )
     # Nessie catalog — apunta al servidor local
     .config("spark.sql.catalog.nessie", "org.apache.iceberg.spark.SparkCatalog")
-    .config("spark.sql.catalog.nessie.catalog-impl", "org.apache.iceberg.nessie.NessieCatalog")
+    .config(
+        "spark.sql.catalog.nessie.catalog-impl",
+        "org.apache.iceberg.nessie.NessieCatalog",
+    )
     .config("spark.sql.catalog.nessie.uri", "http://localhost:19120/api/v1")
-    .config("spark.sql.catalog.nessie.ref", "main")           # rama por defecto
+    .config("spark.sql.catalog.nessie.ref", "main")  # rama por defecto
     .config("spark.sql.catalog.nessie.authentication.type", "NONE")
-    .config("spark.sql.catalog.nessie.warehouse", "s3a://bronze/iceberg/nessie-warehouse")
+    .config(
+        "spark.sql.catalog.nessie.warehouse", "s3a://bronze/iceberg/nessie-warehouse"
+    )
     # MinIO (S3 compatible)
     .config("spark.hadoop.fs.s3a.endpoint", "http://localhost:9000")
     .config("spark.hadoop.fs.s3a.access.key", "admin")
@@ -128,7 +132,7 @@ spark.sql("SELECT * FROM nessie.bronze.people ORDER BY id").show()
 # ─────────────────────────────────────────────────────────────────────────────
 # 5. MOSTRAR EL COMMIT EN NESSIE VÍA REST API
 # ─────────────────────────────────────────────────────────────────────────────
-import requests
+import requests  # noqa: E402
 
 BASE = "http://localhost:19120/api/v1"
 print("=" * 55)

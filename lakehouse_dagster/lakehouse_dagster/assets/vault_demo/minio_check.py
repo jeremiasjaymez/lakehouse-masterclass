@@ -13,6 +13,7 @@ Para demostrar la rotación en vivo:
     docker exec -it vault vault kv put secret/minio access_key=admin secret_key=password
     # Re-materializar → asset verde
 """
+
 import boto3
 from botocore.client import Config
 from dagster import asset, AssetExecutionContext
@@ -25,7 +26,9 @@ def _mask(v: str) -> str:
 
 
 @asset(group_name="vault_demo")
-def minio_connectivity_check(context: AssetExecutionContext, vault: VaultResource) -> list:
+def minio_connectivity_check(
+    context: AssetExecutionContext, vault: VaultResource
+) -> list:
     """Lee credenciales de Vault y las usa para listar los buckets de MinIO."""
     # 1) Leer secreto desde Vault
     creds = vault.read_secret("minio")

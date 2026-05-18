@@ -4,6 +4,7 @@ PASO 9 — Spark + Vault
 Demuestra cómo inyectar credenciales de MinIO en Spark leyéndolas de Vault
 en lugar de hardcodearlas (compará con src/spark/utils.py).
 """
+
 import sys
 from pathlib import Path
 from pyspark.sql import SparkSession
@@ -27,8 +28,7 @@ print("  (las credenciales NO están en el código fuente)\n")
 # 2) Construir Spark inyectando los secretos
 print("== Paso 2: creando SparkSession con creds de Vault ==")
 spark = (
-    SparkSession.builder
-    .appName("spark-with-vault")
+    SparkSession.builder.appName("spark-with-vault")
     .master("local[*]")
     .config(
         "spark.jars.packages",

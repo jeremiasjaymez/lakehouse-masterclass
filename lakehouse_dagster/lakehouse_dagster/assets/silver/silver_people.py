@@ -1,5 +1,5 @@
 from dagster import asset
-import pandas as pd
+
 
 @asset
 def silver_people(bronze_people):

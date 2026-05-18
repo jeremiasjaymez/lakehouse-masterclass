@@ -1,7 +1,7 @@
 from utils import get_spark_with_nessie
 
 # rama main (default)
-#spark = get_spark_with_nessie()
+# spark = get_spark_with_nessie()
 
 # o en rama dev
 spark = get_spark_with_nessie(ref="dev")

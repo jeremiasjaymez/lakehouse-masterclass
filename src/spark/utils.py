@@ -14,8 +14,7 @@ PACKAGES_NESSIE = (
 
 def get_spark(app_name: str = "spark-iceberg") -> SparkSession:
     return (
-        SparkSession.builder
-        .appName(app_name)
+        SparkSession.builder.appName(app_name)
         .master("local[*]")
         .config("spark.jars.packages", PACKAGES)
         .config(
@@ -43,8 +42,7 @@ def get_spark_with_nessie(
     ref: str = "main",
 ) -> SparkSession:
     return (
-        SparkSession.builder
-        .appName(app_name)
+        SparkSession.builder.appName(app_name)
         .master("local[*]")
         .config("spark.jars.packages", PACKAGES_NESSIE)
         .config(
@@ -54,11 +52,17 @@ def get_spark_with_nessie(
         )
         # Catálogo Nessie
         .config("spark.sql.catalog.nessie", "org.apache.iceberg.spark.SparkCatalog")
-        .config("spark.sql.catalog.nessie.catalog-impl", "org.apache.iceberg.nessie.NessieCatalog")
+        .config(
+            "spark.sql.catalog.nessie.catalog-impl",
+            "org.apache.iceberg.nessie.NessieCatalog",
+        )
         .config("spark.sql.catalog.nessie.uri", "http://localhost:19120/api/v1")
         .config("spark.sql.catalog.nessie.ref", ref)
         .config("spark.sql.catalog.nessie.authentication.type", "NONE")
-        .config("spark.sql.catalog.nessie.warehouse", "s3a://bronze/iceberg/nessie-warehouse")
+        .config(
+            "spark.sql.catalog.nessie.warehouse",
+            "s3a://bronze/iceberg/nessie-warehouse",
+        )
         # MinIO (S3 compatible)
         .config("spark.hadoop.fs.s3a.endpoint", "http://localhost:9000")
         .config("spark.hadoop.fs.s3a.access.key", "admin")

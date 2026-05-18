@@ -4,14 +4,16 @@ from pyspark.sql import SparkSession
 # Prerequisite: run 01_create_people_table.py (or create_people_table.py) first
 
 spark = (
-    SparkSession.builder
-    .appName("InsertIcebergTable")
+    SparkSession.builder.appName("InsertIcebergTable")
     .config(
         "spark.jars.packages",
         "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.7.1,"
-        "org.apache.hadoop:hadoop-aws:3.3.4"
+        "org.apache.hadoop:hadoop-aws:3.3.4",
     )
-    .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
+    .config(
+        "spark.sql.extensions",
+        "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions",
+    )
     .config("spark.sql.catalog.iceberg", "org.apache.iceberg.spark.SparkCatalog")
     .config("spark.sql.catalog.iceberg.type", "hadoop")
     .config("spark.sql.catalog.iceberg.warehouse", "s3a://bronze/iceberg/warehouse")

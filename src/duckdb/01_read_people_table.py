@@ -20,4 +20,3 @@ df = con.execute(
 print(df)
 
 print("Table read successfully with", len(df), "rows")
-

@@ -21,8 +21,8 @@ print("Archivo descargado correctamente.")
 resp = s3.list_objects_v2(Bucket="bronze")
 print(resp.get("Contents", []))
 
-#s3.create_bucket(Bucket="test-bucket")
-#print("Buckets después de crear test-bucket:", s3.list_buckets())
+# s3.create_bucket(Bucket="test-bucket")
+# print("Buckets después de crear test-bucket:", s3.list_buckets())
 
-#s3.delete_bucket(Bucket="test-bucket")
-#print("Buckets después de eliminar test-bucket:", s3.list_buckets())
+# s3.delete_bucket(Bucket="test-bucket")
+# print("Buckets después de eliminar test-bucket:", s3.list_buckets())
