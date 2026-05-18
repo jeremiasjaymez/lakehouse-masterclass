@@ -16,8 +16,6 @@ jobs:
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v3
-        with:
-          python-version: "3.12"
 
       - name: Ruff check
         run: uvx ruff check .
@@ -31,8 +29,6 @@ jobs:
   #   steps:
   #     - uses: actions/checkout@v4
   #     - uses: astral-sh/setup-uv@v3
-  #       with:
-  #         python-version: "3.12"
   #     - name: Install deps
   #       run: uv sync --all-groups
   #     - name: Run tests
