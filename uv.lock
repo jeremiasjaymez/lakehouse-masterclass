@@ -1202,8 +1202,8 @@ dev = [
     { name = "pytest", specifier = "==9.0.3" },
 ]
 docs = [
-    { name = "mkdocs" },
-    { name = "mkdocs-material" },
+    { name = "mkdocs", specifier = "==1.6.1" },
+    { name = "mkdocs-material", specifier = "==9.7.6" },
 ]
 
 [[package]]
