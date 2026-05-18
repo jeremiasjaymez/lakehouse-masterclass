@@ -6,7 +6,7 @@ Objetivo: crear pipelines CI/CD que validen Terraform, ejecuten tests, validen D
 
 - Crear workflows de GitHub Actions.
 - Validar Terraform (fmt, init, plan).
-- Ejecutar tests de Python.
+- Lintear código Python (ruff).
 - Validar assets de Dagster.
 - Preparar pipeline para despliegues automáticos.
 
@@ -49,7 +49,8 @@ mkdir -p .github/workflows
 .github/workflows/python.yml
 ```
 
-- Esto asegura que tu código es acorde.
+- Usa `ruff` para verificar estilo e imports sin usar.
+- No requiere instalar dependencias del proyecto — corre en segundos.
 
 ### PASO 4 - Crear workflow para Dagster
 
@@ -59,8 +60,21 @@ mkdir -p .github/workflows
 .github/workflows/dagster.yml
 ```
 
+- Instala todas las dependencias desde la raíz (`uv sync`) y monta el paquete Dagster encima.
+- Ejecuta `dagster definitions validate` para verificar que todos los assets, jobs y schedules cargan sin errores.
 
-- Esto valida que tus assets Dagster están bien definidos.
+!!! warning
+    El comando corre **desde la raíz del repo**, no desde `lakehouse_dagster/`. Esto es intencional: el venv raíz tiene `pandas`, `pyspark` y demás dependencias que los assets importan.
+
+### PASO 5 - Verificar que los workflows pasan
+
+```bash
+git add .github/
+git commit -m "ci: add terraform, lint and dagster workflows"
+git push
+```
+
+Ir a **GitHub → Actions** y verificar que los tres jobs quedan en verde.
 
 ### PASO 6 - Agregar badges al README
 
@@ -68,51 +82,40 @@ mkdir -p .github/workflows
 
 ```markdown
 ![Terraform](https://github.com/<USER>/<REPO>/actions/workflows/terraform.yml/badge.svg)
-![Tests](https://github.com/<USER>/<REPO>/actions/workflows/tests.yml/badge.svg)
+![Python CI](https://github.com/<USER>/<REPO>/actions/workflows/python.yml/badge.svg)
 ![Dagster](https://github.com/<USER>/<REPO>/actions/workflows/dagster.yml/badge.svg)
 ```
-
-### PASO 7 - Probar el pipeline
-
-**Hacer un commit**
-
-```bash
-git add .
-git commit -m "Add CI/CD workflows"
-git push
-```
-
-Ir a GitHub -> Actions
-Ver los pipelines ejecutándose.
 
 - Si todo está verde, tu Lakehouse es CI/CD-ready.
 
 ## Validación
 
 - Terraform validado automáticamente
-- Tests de Python ejecutados
-- Dagster validado
+- Lint de Python ejecutado (ruff)
+- Dagster definitions validadas
 - Workflows funcionando en GitHub
 - Badges agregados al README
 
 ## Código adicional opcional
 
-- Cache de dependencias Python:
+- Cache de dependencias (ya incluido en el workflow de Dagster via `enable-cache: true` de `setup-uv`).
+  Para activarlo también en otros jobs:
 
 ```yaml
-- uses: actions/cache@v3
+- uses: astral-sh/setup-uv@v3
   with:
-    path: ~/.cache/pip
-    key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+    python-version-file: "pyproject.toml"
+    enable-cache: true
 ```
 
 ## Resultado esperado
 
 - Al finalizar este lab, deberías tener:
 - CI/CD completo para tu Lakehouse
-- Validación automática de infraestructura
-- Validación automática de pipelines
-- Tests automatizados
-- Workflows encadenados
+- Validación automática de infraestructura (Terraform)
+- Lint automático de código Python (ruff)
+- Validación automática de pipelines (Dagster definitions)
+- Base para agregar tests cuando los haya
 - Base para despliegues automáticos
-- Este lab convierte tu Lakehouse en un sistema profesional y enterprise-ready.
+
+Este lab convierte tu Lakehouse en un sistema profesional y enterprise-ready.

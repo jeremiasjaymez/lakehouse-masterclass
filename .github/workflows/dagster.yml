@@ -16,15 +16,11 @@ jobs:
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v3
-        with:
-          python-version-file: "pyproject.toml"
-          enable-cache: true
 
-      - name: Install deps (raíz + dagster project)
+      - name: Install deps
         run: |
           uv sync
-          uv pip install -e ./lakehouse_dagster
+          uv pip install -e ./lakehouse_dagster --no-deps
 
       - name: Validate Dagster definitions
-        working-directory: lakehouse_dagster
-        run: uv run dagster definitions validate
+        run: uv run dagster definitions validate -m lakehouse_dagster.definitions
