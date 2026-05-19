@@ -1,5 +1,4 @@
 import requests
-import json
 
 def generate_sql(prompt):
     payload = {

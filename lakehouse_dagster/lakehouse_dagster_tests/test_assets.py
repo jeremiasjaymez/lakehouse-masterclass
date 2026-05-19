@@ -9,7 +9,6 @@ Tres estrategias demostradas:
 """
 
 import pandas as pd
-import pytest
 from unittest.mock import patch, MagicMock
 
 from dagster import materialize
