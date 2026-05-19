@@ -2,6 +2,10 @@
 
 Objetivo: levantar MinIO localmente, crear buckets, conectarse desde Python y dejar listo el storage del Lakehouse.
 
+## ¿Por qué MinIO?
+
+En un Lakehouse, el **storage** es el cimiento: ahí viven los archivos Parquet, los manifiestos de Iceberg y todo lo demás. La API estándar de la industria es S3, pero no queremos depender de AWS para algo tan básico. **MinIO** es un servidor S3-compatible open-source que corre en cualquier lado (tu laptop, un VPS, on-prem) y habla exactamente el mismo protocolo que S3. Lo que aprendás acá se puede extrapolar a otro servicio.
+
 ## Objetivo del lab
 
 - Instalar y ejecutar MinIO localmente usando Docker.

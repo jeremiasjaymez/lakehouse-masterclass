@@ -2,6 +2,10 @@
 
 Objetivo: instalar y ejecutar Project Nessie, crear ramas, hacer commits y merges, y conectar el catálogo con Iceberg.
 
+## ¿Por qué Nessie?
+
+Iceberg te resuelve la tabla individual, pero ¿cómo coordinás cambios entre tablas? ¿Cómo probás un ETL en una "rama" sin romper producción? **Project Nessie** trae el modelo de Git al catálogo de datos: branches, commits, merges, rollback atómico multi-tabla. Es la diferencia entre "subo a prod y rezo" y "merge a main solo cuando los tests pasan". Open-source y self-hostable, es una alternativa neutral a catálogos propietarios como Unity Catalog.
+
 ## Objetivo del lab
 
 - Levantar Nessie localmente con Docker.

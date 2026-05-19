@@ -3,6 +3,10 @@
 !!! tip
     En este capstone vas a construir un Lakehouse completo, automatizado, versionado, orquestado y enriquecido con IA, ejecutando un pipeline real de punta a punta.
 
+## ¿Por qué un Capstone?
+
+Cada lab por separado te muestra una pieza. El Capstone te obliga a ver el sistema **como un todo**: Terraform levanta la infra, Vault entrega secretos, Spark lee de MinIO via Nessie, Dagster orquesta, IA enriquece, CI/CD valida. Ese "click mental" de ver el flujo end-to-end es lo que diferencia a alguien que "tocó cada herramienta" de alguien que puede construir y razonar sobre el sistema completo.
+
 ## Objetivo del lab
 
 - Levantar toda la infraestructura con Terraform.

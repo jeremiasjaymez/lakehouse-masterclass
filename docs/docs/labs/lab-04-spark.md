@@ -3,6 +3,10 @@
 !!! tip
     En este lab vas a usar Spark como motor de cómputo del Lakehouse, leyendo y escribiendo tablas Iceberg sobre MinIO. Si querés, también podés usar Nessie como catálogo.
 
+## ¿Por qué Spark?
+
+Necesitamos un motor de cómputo que entienda Iceberg, escale de un laptop a un cluster y sea estándar de la industria. **Apache Spark** sigue siendo la opción más madura para batch sobre Lakehouse: tiene el conector Iceberg más completo (incluyendo `MERGE INTO`, branching, time-travel SQL) y se integra con Nessie de forma nativa. Lo corremos en modo `local[*]` — exactamente la misma API que usarías en EMR, Dataproc o un cluster k8s on-prem.
+
 ## Objetivo del lab
 
 - Levantar Spark en modo local.

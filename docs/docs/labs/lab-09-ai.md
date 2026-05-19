@@ -3,6 +3,10 @@
 !!! tip
     En este lab vas a integrar IA al Lakehouse usando modelos open-source locales, generar embeddings, enriquecer datos y habilitar consultas en lenguaje natural.
 
+## ¿Por qué IA local?
+
+Llamarle a OpenAI por cada fila de tu tabla es caro, lento y manda tus datos a otro continente. Para muchos casos de uso del Lakehouse (embeddings, clasificación, SQL generation sobre tu schema) un modelo open-source corriendo local alcanza y sobra. **Ollama** te da una API tipo OpenAI sobre LLMs locales (Llama 3, Mistral, etc.) y **SentenceTransformers** genera embeddings sin salir de tu máquina. Bonus soberanía: tus datos nunca cruzan la frontera.
+
 ## Objetivo del lab
 
 - Instalar y usar Ollama para correr LLMs localmente.
@@ -32,6 +36,7 @@ Este lab requiere instalar Ollama en WSL2.
 ### PASO 1 - Instalar Ollama en WSL2
 
 ```bash
+sudo apt-get install zstd
 curl -fsSL https://ollama.com/install.sh | sh
 ```
 
@@ -43,19 +48,17 @@ ollama --version
 
 ### PASO 2 - Descargar modelos necesarios
 
-**Modelo para SQL generation (LLM)**
-
-```bash
-ollama pull llama3.1
-```
-
 **Modelo para embeddings**
 
 ```bash
 ollama pull nomic-embed-text
 ```
 
-Pero en este lab usaremos SentenceTransformers para embeddings (más rápido y liviano).
+**Modelo para SQL generation (LLM)**
+
+```bash
+ollama pull llama3.1
+```
 
 ### PASO 3 - Crear carpeta IA
 
@@ -67,16 +70,8 @@ mkdir -p src/ai
 
 **Crear archivo** `src/ai/generate_embeddings.py`
 
-```python
-from sentence_transformers import SentenceTransformer
-import pandas as pd
-
-model = SentenceTransformer("all-MiniLM-L6-v2")
-df = pd.read_csv("data/bronze/people.csv")
-df["embedding"] = df["name"].apply(lambda x: model.encode(x).tolist())
-df.to_json("data/silver/people_with_embeddings.json", orient="records")
-print(df.head())
-```
+Para este archivo, la librería ollama en Python ya incluye un cliente interno que se conecta automáticamente al servidor local de Ollama.
+La librería abstrae la conexión.
 
 **Ejecutar**
 
@@ -88,65 +83,31 @@ python src/ai/generate_embeddings.py
 
 ### PASO 5 - Guardar embeddings en Iceberg
 
-Creá el script `src/ai/save_embeddings_iceberg.py`.
-
-```python
-from spark_iceberg_session import get_spark
-import pandas as pd
-
-spark = get_spark()
-df = pd.read_json("data/silver/people_with_embeddings.json")
-spark_df = spark.createDataFrame(df)
-
-(
-    spark_df.write
-    .format("iceberg")
-    .mode("overwrite")
-    .save("lakehouse.silver_people_embeddings")
-)
-
-spark.stop()
-```
+Creá el script `src/spark/10_save_embeddings_iceberg.py`.
 
 **Ejecutar**
 
 ```bash
-python src/ai/save_embeddings_iceberg.py
+python src/spark/10_save_embeddings_iceberg.py
 ```
 
 ### PASO 6 - Validar embeddings en Iceberg
 
+Creá el script `src/spark/11_read_iceberg_people_embeddings.py`.
+
+**Ejecutar**
+
 ```bash
-python - << 'EOF'
-from spark_iceberg_session import get_spark
-spark = get_spark()
-df = spark.read.format("iceberg").load("lakehouse.silver_people_embeddings")
-df.show(truncate=False)
-spark.stop()
-EOF
+python src/spark/11_read_iceberg_people_embeddings.py
 ```
 
 - Deberías ver una columna embedding con arrays de floats.
 
 ### PASO 7 - Crear un SQL Generator usando Ollama
 
-**Crear archivo** `src/ai/sql_generator.py`
+**Crear archivo** `src/ai/sql_generator.py` y `src/ai/__init__.py`
 
-```python
-import requests
-
-def generate_sql(prompt):
-    payload = {
-        "model": "llama3.1",
-        "prompt": f"Convert this request into SQL for Spark: {prompt}"
-    }
-    resp = requests.post("http://localhost:11434/api/generate", json=payload)
-    return resp.json()["response"]
-
-if __name__ == "__main__":
-    q = "mostrame los nombres en mayúsculas"
-    print(generate_sql(q))
-```
+En este caso, estamos llamando directamente a la API REST de Ollama.
 
 **Ejecutar**
 
@@ -158,56 +119,30 @@ python src/ai/sql_generator.py
 
 ### PASO 8 - Ejecutar SQL generado en Spark
 
-**Crear archivo** `src/ai/run_generated_sql.py`
-
-```python
-from spark_iceberg_session import get_spark
-from sql_generator import generate_sql
-
-spark = get_spark()
-prompt = "mostrame los nombres en mayúsculas"
-sql = generate_sql(prompt)
-
-print("SQL generado:", sql)
-
-df = spark.sql(sql)
-df.show()
-
-spark.stop()
-```
+**Crear archivo** `src/spark/12_run_generated_sql.py`
 
 **Ejecutar**
 
 ```bash
-python src/ai/run_generated_sql.py
+python src/spark/12_run_generated_sql.py
 ```
 
 - Esto convierte lenguaje natural -> SQL -> resultado real.
 
 ### PASO 9 - Integrar IA en Dagster (ETL enriquecido)
 
-Creá el asset `lakehouse_dagster/lakehouse_dagster/assets/ai_enriched_people.py`.
+Creá el asset `lakehouse_dagster/lakehouse_dagster/assets/ai_enrich/ai_enriched_people.py` y
+`lakehouse_dagster/lakehouse_dagster/assets/ai_enrich/__init__.py`.
 
-```python
-from dagster import asset
-from sentence_transformers import SentenceTransformer
-import pandas as pd
-
-model = SentenceTransformer("all-MiniLM-L6-v2")
-
-@asset
-def silver_people_embeddings(bronze_people):
-    df = bronze_people.copy()
-    df["embedding"] = df["name"].apply(lambda x: model.encode(x).tolist())
-    return df
-```
-
-Registrar en `__init__.py`.
+Registrar en `lakehouse_dagster/lakehouse_dagster/assets/__init__.py`
+y `lakehouse_dagster/lakehouse_dagster/definitions.py`
 
 ### PASO 10 - Ejecutar pipeline con IA
 
 En la UI de Dagster:
 
+- cd lakehouse_dagster
+- dagster dev
 - Ir a Assets.
 - Seleccionar `silver_people_embeddings`.
 - Hacer click en Materialize.
@@ -224,18 +159,6 @@ En la UI de Dagster:
 - SQL generado por LLM local
 - SQL ejecutado en Spark
 - Dagster ejecuta IA dentro del pipeline
-
-## Código adicional opcional
-
-- Búsqueda semántica (vector similarity):
-
-```sql
-spark.sql("""
-SELECT *, vector_distance(embedding, ARRAY(...)) AS score
-FROM lakehouse.silver_people_embeddings
-ORDER BY score ASC
-""")
-```
 
 ## Resultado esperado
 

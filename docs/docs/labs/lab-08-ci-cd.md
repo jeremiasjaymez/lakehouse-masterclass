@@ -2,6 +2,10 @@
 
 Objetivo: crear pipelines CI/CD que validen Terraform, ejecuten tests, validen Dagster y preparen despliegues automáticos del Lakehouse.
 
+## ¿Por qué CI/CD desde el día 1?
+
+Un Lakehouse "funciona en mi máquina" no es un Lakehouse, es un demo. CI/CD te da dos cosas críticas: **(1)** confianza para mergear cambios sin romper el pipeline de noche, y **(2)** documentación viva de cómo se construye y valida el sistema. GitHub Actions es gratis para repos públicos y open-source. Cuando el repo crezca, los mismos workflows se mueven a GitLab CI o Forgejo Actions sin grandes cambios.
+
 ## Objetivo del lab
 
 - Crear workflows de GitHub Actions.

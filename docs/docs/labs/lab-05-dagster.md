@@ -2,6 +2,10 @@
 
 Objetivo: crear un pipeline orquestado bronze -> silver -> gold usando Dagster, integrarlo con Spark y preparar el terreno para IA y Data Quality.
 
+## ¿Por qué Dagster?
+
+Un Lakehouse sin orquestación son scripts cron sueltos y esperanza. Podríamos usar Airflow, pero **Dagster** apuesta a un modelo más moderno: pensás en **assets** (las tablas y datasets que producís) en vez de tasks. Eso te da lineage automático, observabilidad por dataset y testing más fácil. Es open-source, self-hostable, y la API moderna (`ConfigurableResource`, software-defined assets) hace que orquestar un Lakehouse se sienta natural.
+
 ## Objetivo del lab
 
 - Instalar y levantar Dagster localmente.
@@ -48,25 +52,63 @@ dagster-webserver==1.13.4
 dagster project scaffold --name lakehouse_dagster
 ```
 
+#Agregar variable en lakehouse_dagster/.env
+export DAGSTER_HOME=/home/jeremias/repos/lakehouse-masterclass/.dagster
+
 ```bash
 # 3. Levantar la UI para verificar
 cd lakehouse_dagster
 dagster dev
 ```
 
+```yaml
+[project]
+name = "lakehouse_dagster"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "boto3==1.43.10",
+    "dagster==1.13.5",
+    "dagster-cloud==1.13.5",
+    "ollama==0.6.2",
+    "pandas==3.0.3",
+    "pyiceberg==0.11.1",
+    "pyspark==4.1.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "dagster-webserver==1.13.5",
+    "pytest",
+]
+
+[build-system]
+requires = ["hatchling>=1.19.0"]
+build-backend = "hatchling.build"
+
+[tool.dagster]
+module_name = "lakehouse_dagster.definitions"
+code_location_name = "lakehouse_dagster"
+
+[dependency-groups]
+dev = [
+    "dagster-webserver>=1.13.5",
+]
+
+```
+
 ### PASO 3 - Crear asset bronze_people
 
-Crear estas carpetas:
+Crear estas carpetas con su `__init__.py` vacío:
 
-- `lakehouse_dagster/lakehouse_dagster/assets/bronze`
-- `lakehouse_dagster/lakehouse_dagster/assets/silver`
-- `lakehouse_dagster/lakehouse_dagster/assets/gold`
+- `lakehouse_dagster/lakehouse_dagster/assets/bronze/__init__.py`
+- `lakehouse_dagster/lakehouse_dagster/assets/silver/__init__.py`
+- `lakehouse_dagster/lakehouse_dagster/assets/gold/__init__.py`
 
-Done. The three __init__.py files have been created:
-
-- `assets/bronze/__init__.py`
-- `assets/silver/__init__.py`
-- `assets/gold/__init__.py`
+!!! note
+    El `__init__.py` vacío es necesario para que `load_assets_from_package_module` los detecte como paquetes Python.
 
 Crear `lakehouse_dagster/lakehouse_dagster/assets/bronze/bronze_people.py`.
 
@@ -94,7 +136,7 @@ Editar estos archivos:
 
 Cuando quieras correrlo en horario, agregá `schedules/etl_schedule.py` y `schedules/__init__.py`.
 
-### PASO 10 - Levantar Dagster UI
+### PASO 9 - Levantar Dagster UI
 
 **Desde la raíz del proyecto**
 
@@ -109,7 +151,7 @@ dagster dev
 http://localhost:3000
 ```
 
-### PASO 11 - Ejecutar pipeline manualmente
+### PASO 10 - Ejecutar pipeline manualmente
 
 En Dagster UI:
 

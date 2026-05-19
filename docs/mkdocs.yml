@@ -23,6 +23,7 @@ nav:
       - Lab 10 - Capstone: labs/lab-10-capstone.md
   - Appendix:
       - Cómo documentar el proyecto: appendix/project-documentation.md
+      - Tests para Assets de Dagster: appendix/testing-dagster.md
 
 markdown_extensions:
   - admonition

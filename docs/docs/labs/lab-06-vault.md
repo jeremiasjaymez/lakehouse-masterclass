@@ -3,6 +3,10 @@
 !!! tip
     En este lab vas a instalar y ejecutar HashiCorp Vault en modo dev, crear secretos, leerlos desde Python y preparar la integración con Dagster, Spark y Terraform.
 
+## ¿Por qué Vault?
+
+Las credenciales hardcodeadas en `docker-compose.yml` están OK para una demo, pero en cualquier ambiente real son un disparo en el pie. **HashiCorp Vault** te da un servicio centralizado para guardar secretos, rotarlos, auditarlos y entregarlos solo a los procesos autorizados. Lo importante no es Vault en sí — es entender el **patrón**: tus pipelines piden secretos a un servicio, nunca los conocen estáticamente. Si mañana querés usar OpenBao (fork community de Vault) o el secret manager de tu cloud, el patrón es el mismo.
+
 ## Objetivo del lab
 
 - Levantar Vault localmente con Docker.

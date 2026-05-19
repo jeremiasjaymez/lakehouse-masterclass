@@ -2,6 +2,10 @@
 
 Objetivo: crear tablas Iceberg sobre MinIO, entender snapshots, time travel y dejar listo el table format del Lakehouse.
 
+## ¿Por qué Iceberg?
+
+Tirar Parquets sueltos en un bucket no es un Lakehouse, es un pantano. Te faltan: transacciones ACID, schema evolution sin reescribir todo, time-travel y un manifiesto que evite escanear millones de archivos. **Apache Iceberg** te da todo eso como un table format abierto, neutral (gobernanza Apache), soportado por Spark, Flink, Trino, DuckDB, Snowflake y BigQuery. La gracia: tus datos siguen siendo Parquet en MinIO — Iceberg es solo metadata. Si mañana cambiás de motor de compute, las tablas siguen intactas.
+
 ## Objetivo del lab
 
 - Configurar un catálogo Iceberg.

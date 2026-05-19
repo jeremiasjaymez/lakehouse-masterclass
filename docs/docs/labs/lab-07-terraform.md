@@ -3,6 +3,10 @@
 !!! tip
     En este lab vas a crear infraestructura reproducible con Terraform, levantar servicios del Lakehouse con módulos y preparar la base para CI/CD.
 
+## ¿Por qué Terraform?
+
+Hasta ahora levantamos todo con `docker compose up`. Sirve, pero no escala: si querés replicar el stack en otra máquina o nube, terminás copiando comandos a mano. **Terraform** declara la infra como código versionable — los mismos archivos sirven para tu laptop (provider Docker), para Hetzner (provider hcloud) o para cualquier nube. Si mañana querés migrar, cambiás el provider, no toda la arquitectura.
+
 ## Objetivo del lab
 
 - Instalar Terraform.

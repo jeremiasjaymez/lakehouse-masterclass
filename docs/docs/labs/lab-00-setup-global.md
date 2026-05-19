@@ -8,7 +8,7 @@ Es el más importante porque prepara todo el entorno para los demás labs.
 
 - Configurar un entorno Linux reproducible para ejecutar todo el Lakehouse localmente:
 - WSL2
-- Ubuntu 22.04
+- Ubuntu 24.04 LTS
 - Docker Desktop
 - uv (gestor de entornos + dependencias)
 - Proyecto base con pyproject.toml
@@ -37,9 +37,13 @@ wsl --install
 
 ### PASO 2 - Configurar Ubuntu
 
-Revisar Ubuntu con: cat /etc/os-release
-Abrir Ubuntu desde el menú Inicio.
-Crear usuario y contraseña.
+Abrir Ubuntu desde el menú Inicio. Crear usuario y contraseña.
+
+**Validar la versión instalada**
+
+```bash
+cat /etc/os-release
+```
 
 **Actualizar paquetes**
 
