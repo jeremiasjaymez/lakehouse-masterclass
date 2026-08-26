@@ -196,7 +196,7 @@ requests.delete(f"{BASE}/trees/branch/staging", params={"expectedHash": h})
     | id|    name|                       | id|        name|
     +---+--------+                       +---+------------+
     |  1|Jeremias|                       |  1|Jeremias DEV|
-    |  2|  Mirian|                       |  2|      Mirian|
+    |  2|  Franco|                       |  2|      Franco|
     ```
 
     **La misma tabla, `nessie.bronze.people`, con dos contenidos distintos al mismo

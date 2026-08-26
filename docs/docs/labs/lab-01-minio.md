@@ -111,7 +111,7 @@ mkdir -p data/gold
 ```bash
 echo "id,name
 1,Jeremias
-2,Mirian" > data/bronze/people.csv
+2,Franco" > data/bronze/people.csv
 ```
 
 ### PASO 7 - Subir archivo a MinIO (opcional)

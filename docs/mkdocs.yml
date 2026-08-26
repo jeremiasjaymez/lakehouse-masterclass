@@ -25,6 +25,7 @@ nav:
           - Lab 11 - RAG Local sobre el Lakehouse: labs/lab-11-rag.md
   - Appendix:
       - Recorrido del alumno: appendix/student-runbook.md
+      - Guía de la cohorte: appendix/cohorte.md
       - Cómo documentar el proyecto: appendix/project-documentation.md
       - Tests para Assets de Dagster: appendix/testing-dagster.md
 

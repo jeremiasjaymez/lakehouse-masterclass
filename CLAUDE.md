@@ -1,7 +1,8 @@
 # Lakehouse Masterclass — Instrucciones para el asistente
 
-> Este archivo es la fuente de verdad para Claude Code. Su gemelo para GitHub
-> Copilot vive en `.github/copilot-instructions.md`; si cambiás uno, sincronizá el otro.
+> Este archivo es la **única** fuente de verdad para asistentes de IA en este repo.
+> (Reemplaza al viejo `.github/copilot-instructions.md`, que se eliminó para no
+> mantener dos archivos que se desincronizan.)
 
 ## Contexto del proyecto
 

@@ -4,6 +4,17 @@ Comenzamos con el Lab 0, que prepara el entorno base para los demás labs.
 
 Es el más importante porque prepara todo el entorno para los demás labs.
 
+!!! tip "¿No querés instalar nada, o se te rompió el setup?"
+    El repo trae un **devcontainer**: Python 3.12, Java 17, Docker y uv ya
+    configurados. Abrilo en **GitHub Codespaces** (botón `Code` → `Codespaces` →
+    `Create codespace`) o en VS Code con *Dev Containers: Reopen in Container*, y
+    todo este lab ya está hecho.
+
+    Es también el plan B oficial de la masterclass: si tu WSL2 o tu Docker no
+    arrancan el día de la clase, entrás por el navegador y seguís sin perderte nada.
+
+    Los labs 9 y 11 (IA) necesitan además `bash .devcontainer/setup-ollama.sh`.
+
 ## Objetivo
 
 - Configurar un entorno Linux reproducible para ejecutar todo el Lakehouse localmente:

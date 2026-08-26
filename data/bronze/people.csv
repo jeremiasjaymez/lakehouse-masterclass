@@ -1,8 +1,8 @@
 id,name,bio,department,country
-1,Jeremias,"Data engineer apas¬ionado por lakehouse y arquitecturas open-source",Engineering,Argentina
-2,Mirian,"Diseñadora UX especializada en productos de datos",Product,Argentina
+1,Jeremias,"Data engineer apasionado por lakehouse y arquitecturas open-source",Engineering,Argentina
+2,Franco,"Diseñador UX especializado en productos de datos",Product,Argentina
 3,Matias,"Analista de datos con foco en analytics y visualización",Analytics,Mexico
-4,Betina,"Ingeniera de datos con experiencia en pipelines batch y streaming",Engineering,Argentina
+4,Agustina,"Ingeniera de datos con experiencia en pipelines batch y streaming",Engineering,Argentina
 5,Camila,"Data scientist especializada en NLP y modelos de lenguaje",Analytics,Colombia
 6,Rodrigo,"DevOps engineer con experiencia en infraestructura cloud y Kubernetes",Engineering,España
 7,Valentina,"Product manager de plataformas de datos e infraestructura analítica",Product,Mexico

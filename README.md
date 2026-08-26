@@ -6,6 +6,21 @@
 [![Python CI](https://github.com/jeremiasjaymez/lakehouse-masterclass/actions/workflows/python.yml/badge.svg)](https://github.com/jeremiasjaymez/lakehouse-masterclass/actions/workflows/python.yml)
 [![Dagster](https://github.com/jeremiasjaymez/lakehouse-masterclass/actions/workflows/dagster.yml/badge.svg)](https://github.com/jeremiasjaymez/lakehouse-masterclass/actions/workflows/dagster.yml)
 
+<p align="center">
+  <img src="assets/nessie-branching.png" alt="La misma tabla Iceberg con dos contenidos a la vez: 'Jeremias' en la rama main y 'Jeremias DEV' en la rama dev" width="760">
+</p>
+
+<p align="center">
+  <em>Salida real del Lab 3. La misma tabla, dos ramas, dos contenidos — al mismo tiempo.</em>
+</p>
+
+**En una tarde vas a tener andando, en tu laptop:** tablas ACID con time travel sobre
+almacenamiento S3, un catálogo versionado con ramas y merges como Git, un ETL orquestado
+con lineage, y un RAG local que responde preguntas sobre tu propia documentación.
+Todo open source, todo self-hosted, sin tarjeta de crédito.
+
+<sub><a href="#-english">🇬🇧 English</a> · <a href="docs/docs/guide.md">Guía completa</a> · <a href="docs/docs/appendix/student-runbook.md">Runbook paso a paso</a></sub>
+
 ## ¿Qué vas a aprender?
 
 A levantar un Lakehouse completo, reproducible y soberano, usando solo herramientas open-source que podés correr en tu máquina o en cualquier nube:
@@ -93,10 +108,34 @@ decisión de arquitectura, igual que elegir el formato de tabla.
 
 ## Cómo arrancar
 
+### Opción A — En el navegador, sin instalar nada
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jeremiasjaymez/lakehouse-masterclass)
+
+El repo trae un devcontainer con **Python 3.12, Java 17, Docker y uv ya configurados**:
+el Lab 0 viene hecho. Abrilo en Codespaces (o en VS Code con *Dev Containers: Reopen in
+Container*) y arrancá directo:
+
+```bash
+docker compose up -d              # MinIO + Nessie + Vault
+python src/spark/01_test_spark.py
+```
+
+Para los labs de IA (9 y 11), que necesitan ~5 GB de modelos:
+
+```bash
+bash .devcontainer/setup-ollama.sh
+```
+
+### Opción B — En tu máquina
+
 1. Cloná el repo.
 2. Copiá los archivos de entorno: `cp .env.example .env` y `cp lakehouse_dagster/.env.example lakehouse_dagster/.env`.
 3. Seguí el [Lab 0 - Setup Global](docs/docs/labs/lab-00-setup-global.md) para preparar WSL2 + Docker + uv.
 4. Avanzá lab a lab desde la [guía](docs/docs/guide.md).
+
+¿Querés la secuencia exacta comando por comando? Está en el
+[Recorrido del alumno](docs/docs/appendix/student-runbook.md).
 
 ## Estructura del repo
 
@@ -145,6 +184,41 @@ Los archivos `.env` **no se versionan**. Copiá los ejemplos antes de arrancar:
 cp .env.example .env
 cp lakehouse_dagster/.env.example lakehouse_dagster/.env   # ajustá DAGSTER_HOME
 ```
+
+## 🇬🇧 English
+
+**An open-source Data Lakehouse masterclass — 12 hands-on labs that run entirely on your laptop.**
+
+The course material is in **Spanish**, but the code, scripts and configuration are
+language-agnostic and the architecture is worth a look regardless.
+
+You build a complete lakehouse from scratch: **MinIO** (S3-compatible storage),
+**Apache Iceberg** (ACID tables, time travel, schema evolution), **Project Nessie** as an
+**Iceberg REST Catalog** (Git-like branches, commits and merges over your data),
+**Apache Spark** for compute, **Dagster** for asset-based orchestration, **Vault** for
+secrets, **Terraform** for IaC, and a fully local **RAG pipeline** (Ollama) whose vector
+index lives in an Iceberg table — no vector database involved.
+
+Two things make it different from the usual tutorial:
+
+- **It teaches licensing as architecture.** Vault and Terraform are BUSL-1.1
+  (source-available, licensed by IBM), not open source. Instead of hiding that, Labs 6
+  and 7 explain what changed and how to swap in the Linux Foundation forks —
+  **OpenBao** and **OpenTofu** — with a one-line change.
+- **Everything is pinned and reproducible**, down to Docker image tags and the `uv`
+  installer version, so the labs still work a year from now.
+
+**Quickstart** — zero install, runs in your browser:
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jeremiasjaymez/lakehouse-masterclass)
+
+```bash
+docker compose up -d              # MinIO + Nessie + Vault
+python src/spark/01_test_spark.py
+```
+
+The devcontainer ships Python 3.12, Java 17, Docker and uv preconfigured.
+Apache-2.0 — fork it, teach it, use it at work.
 
 ## Licencia
 

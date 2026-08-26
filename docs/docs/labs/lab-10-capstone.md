@@ -120,7 +120,7 @@ El dataset del curso está en `data/bronze/people.csv` (15 filas):
 ```csv
 id,name,bio,department,country
 1,Jeremias,"Data engineer apasionado por lakehouse y arquitecturas open-source",Engineering,Argentina
-2,Mirian,"Diseñadora UX especializada en productos de datos",Product,Argentina
+2,Franco,"Diseñador UX especializado en productos de datos",Product,Argentina
 3,Matias,"Analista de datos con foco en analytics y visualización",Analytics,Mexico
 ...
 ```

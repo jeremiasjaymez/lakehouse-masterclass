@@ -85,7 +85,7 @@ En el Lab 3 cargaste `nessie.bronze.people` con `04_nessie_commit_dev.py`. Ahora
 Archivo de referencia: `src/spark/06_read_iceberg_people.py`.
 
 !!! note
-    Si ves tus filas (`Jeremias`, `Mirian`, etc.), Spark ya está leyendo Iceberg correctamente.
+    Si ves tus filas (`Jeremias`, `Franco`, etc.), Spark ya está leyendo Iceberg correctamente.
 
 ### PASO 5 - Crear y validar ETL bronze -> silver
 
