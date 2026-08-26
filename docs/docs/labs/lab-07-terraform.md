@@ -7,6 +7,60 @@
 
 Hasta ahora levantamos todo con `docker compose up`. Sirve, pero no escala: si querés replicar el stack en otra máquina o nube, terminás copiando comandos a mano. **Terraform** declara la infra como código versionable — los mismos archivos sirven para tu laptop (provider Docker), para Hetzner (provider hcloud) o para cualquier nube. Si mañana querés migrar, cambiás el provider, no toda la arquitectura.
 
+## Atención: Terraform tampoco es open source
+
+!!! danger "Misma historia que Vault, mismo mes"
+    Si venís del [Lab 6](lab-06-vault.md#atencion-vault-ya-no-es-open-source) ya
+    conocés el patrón. En **agosto de 2023**, en el mismo anuncio, HashiCorp
+    relicenció **Terraform** de MPL-2.0 a **BUSL-1.1**. Desde 2025 el licenciante
+    es **IBM**:
+
+    ```text
+    Licensor: International Business Machines Corporation (IBM)
+    ```
+
+    Usar Terraform para tu infra está permitido. Ofrecer un producto que compita
+    con HashiCorp usando Terraform, no. Es *source-available*, no libre.
+
+    Vale la pena que registres el detalle: **dos de las herramientas de esta
+    masterclass cambiaron de licencia el mismo día**. Eso no es mala suerte, es un
+    patrón de la industria — capital de riesgo que necesita monetizar. Cuando elegís
+    una herramienta, estás apostando también a su modelo de negocio.
+
+### El fork libre: OpenTofu
+
+**OpenTofu** es el fork de Terraform bajo la **Linux Foundation**, licencia
+**MPL-2.0**, con releases activas. Es un reemplazo directo:
+
+```bash
+# Instalar (ver https://opentofu.org/docs/intro/install/)
+curl -fsSL https://get.opentofu.org/install-opentofu.sh -o install-opentofu.sh
+chmod +x install-opentofu.sh && ./install-opentofu.sh --install-method deb
+```
+
+Y después, **los mismos comandos con `tofu` en vez de `terraform`**:
+
+```bash
+cd infra/terraform
+tofu init
+tofu plan
+tofu apply
+```
+
+!!! success "No hay que tocar el código"
+    `main.tf`, `variables.tf` y `outputs.tf` de este repo funcionan tal cual: la
+    sintaxis HCL es la misma y los dos providers que usamos
+    (`aminueza/minio` y `hashicorp/vault`) están publicados en el registry de
+    OpenTofu. Lo único que cambia es el binario que ejecuta el plan y el nombre
+    del archivo de estado por defecto.
+
+### ¿Qué usamos en el curso?
+
+Seguimos con **Terraform** como camino principal, por la misma razón que con Vault:
+es lo que vas a encontrar en el trabajo. Pero si tu objetivo es un stack sin
+restricciones de licencia, `tofu` es un reemplazo directo — y ahora sabés que la
+decisión existe.
+
 ## Objetivo del lab
 
 - Instalar Terraform.

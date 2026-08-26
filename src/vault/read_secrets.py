@@ -1,5 +1,6 @@
-import requests
 import os
+
+import requests
 
 VAULT_ADDR = os.getenv("VAULT_ADDR", "http://localhost:8200")
 VAULT_TOKEN = os.getenv("VAULT_TOKEN", "root")

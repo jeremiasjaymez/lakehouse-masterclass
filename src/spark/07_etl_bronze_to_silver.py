@@ -1,10 +1,11 @@
-from utils import get_spark
 from pyspark.sql import functions as F
+from utils import get_spark_with_nessie
 
-spark = get_spark("etl-bronze-to-silver")
+spark = get_spark_with_nessie("etl-bronze-to-silver")
+spark.sql("CREATE NAMESPACE IF NOT EXISTS nessie.silver")
 
 # Leer tabla bronze
-bronze_df = spark.read.format("iceberg").load("iceberg.bronze_people")
+bronze_df = spark.read.format("iceberg").load("nessie.bronze.people")
 
 print("=== Bronze (original) ===")
 bronze_df.show()
@@ -18,7 +19,7 @@ print("=== Silver (transformado) ===")
 silver_df.show()
 
 # Escribir como tabla Iceberg silver
-silver_df.writeTo("iceberg.silver_people").createOrReplace()
+silver_df.writeTo("nessie.silver.people").createOrReplace()
 
 print("Tabla silver_people creada con", silver_df.count(), "filas")
 
@@ -28,7 +29,7 @@ silver_partitioned_df = silver_df.withColumn(
 )
 
 (
-    silver_partitioned_df.writeTo("iceberg.silver_people_partitioned")
+    silver_partitioned_df.writeTo("nessie.silver.people_partitioned")
     .partitionedBy("name_initial")
     .createOrReplace()
 )

@@ -12,19 +12,57 @@ A levantar un Lakehouse completo, reproducible y soberano, usando solo herramien
 
 - **Storage**: MinIO (S3 compatible)
 - **Table format**: Apache Iceberg (ACID, time-travel, schema evolution)
-- **Catálogo**: Project Nessie (Git-like para datos: ramas, commits, merges)
+- **Catálogo**: Project Nessie como **Iceberg REST Catalog** (ramas, commits, merges + nombres de tres niveles)
 - **Compute**: Apache Spark
 - **Orquestación**: Dagster (assets, lineage, schedules)
 - **Secretos**: HashiCorp Vault
 - **IaC**: Terraform
 - **CI/CD**: GitHub Actions
-- **IA**: Ollama + SentenceTransformers (modelos locales)
+- **IA**: Ollama (LLM `llama3.1` + embeddings `nomic-embed-text`, todo local)
 
 ## ¿Por qué este stack?
 
-- **Soberanía tecnológica**: todo el stack es open-source y self-hostable. No dependés de Databricks, Snowflake ni de un cloud específico.
+- **Soberanía tecnológica**: todo el stack es self-hostable. No dependés de Databricks, Snowflake ni de un cloud específico.
 - **Portabilidad**: el mismo código corre en tu laptop, en un VPS europeo o en cualquier Kubernetes.
 - **Educativo**: cada componente está aislado en su propio `docker-compose.*.yml` para que entiendas qué resuelve antes de integrarlo con el resto.
+
+### Un solo catálogo
+
+Nessie implementa el protocolo **Iceberg REST Catalog**, así que Spark, DuckDB y
+pyiceberg hablan con el mismo servidor y las tablas se nombran
+`nessie.<namespace>.<tabla>`:
+
+```python
+spark = get_spark_with_nessie(ref="dev")  # elegís la rama
+spark.sql("SELECT * FROM nessie.silver.people")  # nombres, no rutas S3
+```
+
+El Lab 2 usa a propósito el catálogo `hadoop` (sin servidor, tablas por ruta) para
+mostrar el escalón anterior. **Del Lab 3 en adelante todo vive en Nessie**, así que
+bronze, silver, gold y el índice RAG comparten un único catálogo versionado por ramas.
+
+### Sobre las licencias (importante)
+
+La mayoría del stack es open source de verdad (Apache-2.0, MIT, MPL-2.0, AGPL-3.0).
+**Dos herramientas no lo son**: en agosto de 2023 HashiCorp relicenció **Vault** y
+**Terraform** a **BUSL-1.1** (*source-available*, hoy con IBM como licenciante).
+
+En vez de esconderlo bajo la etiqueta "open source", la masterclass lo usa como
+material: los Labs [6](docs/docs/labs/lab-06-vault.md) y
+[7](docs/docs/labs/lab-07-terraform.md) explican qué cambió, por qué pasó, y cómo
+migrar a los forks libres de la Linux Foundation — **OpenBao** y **OpenTofu** — con
+un cambio de una línea. Para eso está `docker-compose.openbao.yml` en el repo.
+
+| Herramienta | Licencia | Alternativa libre |
+|---|---|---|
+| Iceberg, Nessie, Spark, Dagster, Polaris | Apache-2.0 | — |
+| DuckDB, Ollama | MIT | — |
+| MinIO | AGPL-3.0 | — |
+| **Vault** | **BUSL-1.1** (IBM) | OpenBao (MPL-2.0) |
+| **Terraform** | **BUSL-1.1** (IBM) | OpenTofu (MPL-2.0) |
+
+Elegir una herramienta es apostar también a su modelo de negocio. Esa es una
+decisión de arquitectura, igual que elegir el formato de tabla.
 
 ## Stack
 
@@ -56,18 +94,20 @@ A levantar un Lakehouse completo, reproducible y soberano, usando solo herramien
 ## Cómo arrancar
 
 1. Cloná el repo.
-2. Seguí el [Lab 0 - Setup Global](docs/docs/labs/lab-00-setup-global.md) para preparar WSL2 + Docker + uv.
-3. Avanzá lab a lab desde la [guía](docs/docs/guide.md).
+2. Copiá los archivos de entorno: `cp .env.example .env` y `cp lakehouse_dagster/.env.example lakehouse_dagster/.env`.
+3. Seguí el [Lab 0 - Setup Global](docs/docs/labs/lab-00-setup-global.md) para preparar WSL2 + Docker + uv.
+4. Avanzá lab a lab desde la [guía](docs/docs/guide.md).
 
 ## Estructura del repo
 
 ```text
-docs/                  # MkDocs con la guía y los 11 labs
+docs/                  # MkDocs con la guía y los 12 labs (0-11)
 src/
   spark/               # Scripts Spark numerados por paso
+  ai/                  # Embeddings, SQL generator y utilidades RAG
   nessie/              # Branching/merging de Nessie
   vault/               # Lectura de secretos
-  minio/, iceberg/, duckdb/
+  minio/, duckdb/      # Storage y capa de lectura analítica
 infra/terraform/       # Infra como código
 lakehouse_dagster/     # Proyecto Dagster (assets, jobs, schedules)
 data/                  # bronze/silver/gold de ejemplo
@@ -89,6 +129,7 @@ docker-compose.*.yml   # Un compose por servicio (MinIO, Nessie, Vault)
 | 8 | [CI/CD](docs/docs/labs/lab-08-ci-cd.md) | GitHub Actions |
 | 9 | [IA](docs/docs/labs/lab-09-ai.md) | Embeddings + LLM local |
 | 10 | [Capstone](docs/docs/labs/lab-10-capstone.md) | Pipeline end-to-end |
+| 11 | [RAG (bonus)](docs/docs/labs/lab-11-rag.md) | RAG local sobre Iceberg |
 
 ## Audiencia
 
@@ -97,6 +138,13 @@ Data engineers con experiencia media a senior que quieran entender los **fundame
 ## Credenciales de demo
 
 Las credenciales que aparecen en los `docker-compose.*.yml` (MinIO `admin`/`password`, Vault token `root`) son **solo para uso local en esta masterclass**. En producción nunca deben estar hardcodeadas — para eso existe el Lab 6 (Vault).
+
+Los archivos `.env` **no se versionan**. Copiá los ejemplos antes de arrancar:
+
+```bash
+cp .env.example .env
+cp lakehouse_dagster/.env.example lakehouse_dagster/.env   # ajustá DAGSTER_HOME
+```
 
 ## Licencia
 

@@ -35,6 +35,28 @@ Este lab crea el storage layer del Lakehouse.
 docker-compose.minio.yml
 ```
 
+!!! warning "Por qué la imagen está pineada (y qué pasó con MinIO)"
+    En el compose vas a ver un tag explícito, no `latest`:
+
+    ```yaml
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    ```
+
+    Dos razones:
+
+    1. **Reproducibilidad.** `latest` significa "lo que haya hoy". Un curso donde
+       cada alumno levanta una versión distinta del storage es un curso irreproducible.
+    2. **MinIO cambió de rumbo.** En la release del 2025-05-24 (marcada por ellos
+       mismos como *Breaking Release*) MinIO sacó la consola web embebida del
+       servidor community y removió el login vía LDAP/OIDC, empujando esas
+       funciones a su producto comercial AIStor. El repo del servidor community
+       quedó archivado y la última imagen publicada en Docker Hub es la que usamos acá.
+
+    Para este curso **no cambia nada**: la consola de esta versión sigue creando
+    buckets y navegando objetos, que es todo lo que necesitamos. Pero es un buen
+    ejemplo de algo que vas a evaluar toda tu carrera: la licencia de una herramienta
+    (MinIO sigue siendo AGPL-3.0) no te dice hacia dónde va el proyecto.
+
 ### PASO 2 - Levantar MinIO
 
 ```bash
@@ -128,6 +150,37 @@ print(resp.get("Contents", []))
 ```python
 s3.create_bucket(Bucket="test-bucket")
 ```
+
+## ¡Momento Click! 🎯
+
+!!! success "¡Esto es lo que tiene que pasar!"
+    Navegá a <http://localhost:9001>, entrá al bucket `bronze` y vas a ver `people.csv`.
+    Ahora abrí otra terminal y ejecutá `python src/minio/test_minio.py`.
+    El mismo archivo aparece listado por boto3 en Python.
+
+    Eso es la gracia del protocolo S3: **tu código es el mismo si mañana apuntás a AWS, GCS
+    (con un gateway S3-compatible) o a MinIO en otro servidor**. Nada del código cambia.
+
+## Troubleshooting frecuente
+
+!!! warning "Si algo no anda"
+    **Puerto 9000/9001 ocupado**
+    ```bash
+    lsof -i :9001
+    ```
+    Matá el proceso que lo tiene o cambiá el puerto en `docker-compose.minio.yml`.
+
+    **`Connection refused` en boto3** → el contenedor no levantó todavía.
+    ```bash
+    docker logs minio
+    ```
+    Esperará hasta ver `API: http://0.0.0.0:9000`.
+
+    **`Access Denied` al subir** → verificar `aws_access_key_id="admin"` y
+    `aws_secret_access_key="password"` en el script.
+
+    **Bucket no existe al subir** → creálo primero desde la UI o con
+    `s3.create_bucket(Bucket="bronze")`.
 
 ## Resultado esperado
 

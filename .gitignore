@@ -9,6 +9,21 @@ wheels/
 # Virtual environments
 .venv
 
+# Entornos locales — copiar desde .env.example (nunca versionar secretos)
+.env
+.env.*
+!.env.example
+
+# Catálogo Iceberg local (pyiceberg sqlite) — se regenera solo
+iceberg_catalog.db
+
+# Warehouse local de Spark
+spark-warehouse/
+
+# Artefactos generados por los labs (se regeneran con los scripts)
+data/silver/people_with_embeddings.json
+data/bronze/people_downloaded.csv
+
 # MinIO local data
 minio-data/
 
@@ -18,3 +33,7 @@ minio-data/
 
 # MkDocs generated site
 docs/site/
+
+# Caches de tooling
+.ruff_cache/
+.pytest_cache/

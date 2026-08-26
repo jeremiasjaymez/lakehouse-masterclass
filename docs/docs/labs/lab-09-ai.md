@@ -5,12 +5,12 @@
 
 ## ¿Por qué IA local?
 
-Llamarle a OpenAI por cada fila de tu tabla es caro, lento y manda tus datos a otro continente. Para muchos casos de uso del Lakehouse (embeddings, clasificación, SQL generation sobre tu schema) un modelo open-source corriendo local alcanza y sobra. **Ollama** te da una API tipo OpenAI sobre LLMs locales (Llama 3, Mistral, etc.) y **SentenceTransformers** genera embeddings sin salir de tu máquina. Bonus soberanía: tus datos nunca cruzan la frontera.
+Llamarle a OpenAI por cada fila de tu tabla es caro, lento y manda tus datos a otro continente. Para muchos casos de uso del Lakehouse (embeddings, clasificación, SQL generation sobre tu schema) un modelo open-source corriendo local alcanza y sobra. **Ollama** te da una API tipo OpenAI sobre modelos locales y cubre las dos necesidades del lab: `llama3.1` para generación y `nomic-embed-text` para embeddings. Bonus soberanía: tus datos nunca cruzan la frontera.
 
 ## Objetivo del lab
 
 - Instalar y usar Ollama para correr LLMs localmente.
-- Generar embeddings con SentenceTransformers.
+- Generar embeddings con Ollama (`nomic-embed-text`).
 - Guardar embeddings en Iceberg como columnas vectoriales.
 - Crear un ETL con IA (bronze -> silver enriched).
 - Crear un SQL Generator usando un LLM local.
@@ -34,6 +34,10 @@ source .venv/bin/activate
 Este lab requiere instalar Ollama en WSL2.
 
 ### PASO 1 - Instalar Ollama en WSL2
+
+!!! note
+    Si ya hiciste el PASO 11 del [Lab 0](lab-00-setup-global.md), Ollama y los
+    modelos ya están instalados. Saltá directo al PASO 3.
 
 ```bash
 sudo apt-get install zstd
@@ -66,12 +70,21 @@ ollama pull llama3.1
 mkdir -p src/ai
 ```
 
-### PASO 4 - Generar embeddings con SentenceTransformers
+### PASO 4 - Generar embeddings con Ollama
 
 **Crear archivo** `src/ai/generate_embeddings.py`
 
-Para este archivo, la librería ollama en Python ya incluye un cliente interno que se conecta automáticamente al servidor local de Ollama.
-La librería abstrae la conexión.
+La librería `ollama` de Python ya incluye un cliente que se conecta automáticamente
+al servidor local; no hace falta configurar la URL.
+
+!!! important "Qué columna embebemos y por qué"
+    El script embebe **`bio`**, no `name`. Un embedding representa el *significado*
+    de un texto: vectorizar `"Ada"` no produce nada útil, porque un nombre propio no
+    tiene contenido semántico. Vectorizar `"Perra salchicha muy inteligente"` sí
+    permite después buscar "mascotas" y que la fila aparezca.
+
+    Es el error más común al arrancar con embeddings: elegir la columna equivocada
+    y concluir que "la búsqueda semántica no funciona".
 
 **Ejecutar**
 
@@ -79,7 +92,8 @@ La librería abstrae la conexión.
 python src/ai/generate_embeddings.py
 ```
 
-- Esto genera embeddings de 384 dimensiones.
+- `nomic-embed-text` genera embeddings de **768 dimensiones**.
+- El resultado queda en `data/silver/people_with_embeddings.json`.
 
 ### PASO 5 - Guardar embeddings en Iceberg
 

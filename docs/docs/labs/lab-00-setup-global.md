@@ -18,7 +18,9 @@ Es el más importante porque prepara todo el entorno para los demás labs.
 
 - Windows 10/11
 - Virtualización habilitada
-- 10 GB libres
+- **25 GB libres**. El desglose aproximado: imágenes Docker (~3 GB), jars de
+  Spark en `~/.ivy2/` (~300 MB), dependencias Python (~2 GB), modelos de Ollama
+  (~5.5 GB entre `llama3.1` y `nomic-embed-text`) y los datos del Lakehouse.
 
 ## Instalación y setup
 
@@ -100,19 +102,19 @@ uv init
 name = "lakehouse-masterclass"
 version = "1.0.0"
 description = "Open-Source Lakehouse Masterclass Environment"
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.12,<3.13"
 
 dependencies = [
-    "pyspark==4.1.1",
+    "pyspark==3.5.4",
     "pyiceberg[pyarrow]==0.11.1",
     "boto3==1.43.8",
-    "dagster==1.13.4",
-    "dagster-webserver==1.13.4",
+    "dagster==1.13.5",
+    "dagster-webserver==1.13.5",
     "python-dotenv==1.2.2",
-    "requests==2.34.2",
-    "pandas==3.0.3",
+    "requests==2.32.3",
+    "pandas==2.2.3",
     "duckdb==1.5.2",
-    "sentence-transformers==5.5.0",
+    "ollama==0.6.2",
 ]
 
 [dependency-groups]
@@ -148,8 +150,34 @@ Crear archivo en `src/spark/01_test_spark.py`.
 **Ejecutar**
 
 ```bash
-python test_spark.py
+python src/spark/01_test_spark.py
 ```
+
+### PASO 11 - (Recomendado) Descargar los modelos de IA por adelantado
+
+Los Labs 9 y 11 usan modelos locales con Ollama. Son ~5.5 GB de descarga, así que
+conviene bajarlos **ahora** y no en medio de la clase.
+
+!!! tip "Modo curso en vivo"
+    Este paso es **pre-work obligatorio**: pedile a los alumnos que lo corran antes
+    de la sesión. Descargar 5.5 GB × N alumnos sobre el wifi de una sala es la forma
+    más rápida de perder media hora de workshop.
+
+```bash
+sudo apt-get install -y zstd
+curl -fsSL https://ollama.com/install.sh | sh
+ollama pull llama3.1          # ~4.7 GB — generación (SQL, respuestas RAG)
+ollama pull nomic-embed-text  # ~275 MB — embeddings
+```
+
+**Validar**
+
+```bash
+ollama list
+```
+
+Deberías ver los dos modelos listados. Si no vas a hacer los labs de IA, podés
+saltear este paso y volver cuando llegues al Lab 9.
 
 ## Validación final
 

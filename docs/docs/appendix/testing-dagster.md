@@ -54,6 +54,7 @@ lakehouse_dagster/lakehouse_dagster_tests/test_assets.py
 from dagster import materialize
 from lakehouse_dagster.assets.bronze.bronze_people import bronze_people
 
+
 def test_bronze_people_carga_csv():
     result = materialize([bronze_people])
     assert result.success
@@ -75,6 +76,7 @@ Un `@asset` en Dagster es una función Python normal. Se puede llamar directamen
 ```python
 import pandas as pd
 from lakehouse_dagster.assets.silver.silver_people import silver_people
+
 
 def test_silver_people_agrega_columna():
     entrada = pd.DataFrame({"id": [1, 2], "name": ["jeremias", "ada"]})
@@ -100,6 +102,7 @@ Para assets que hablan con Vault, MinIO, APIs, etc. La idea: reemplazás la llam
 from unittest.mock import patch, MagicMock
 from lakehouse_dagster.resources.vault_resource import VaultResource
 
+
 def test_vault_resource_devuelve_secreto():
     mock_resp = MagicMock()
     mock_resp.json.return_value = {
@@ -107,7 +110,10 @@ def test_vault_resource_devuelve_secreto():
     }
     mock_resp.raise_for_status = MagicMock()
 
-    with patch("lakehouse_dagster.resources.vault_resource.requests.get", return_value=mock_resp):
+    with patch(
+        "lakehouse_dagster.resources.vault_resource.requests.get",
+        return_value=mock_resp,
+    ):
         vault = VaultResource(addr="http://fake-vault:8200", token="root")
         creds = vault.read_secret("minio")
 
@@ -123,6 +129,7 @@ def test_vault_resource_devuelve_secreto():
 from dagster import materialize
 from lakehouse_dagster.assets.vault_demo.minio_check import minio_connectivity_check
 
+
 def test_minio_connectivity_check_con_creds_validas():
     mock_resp = MagicMock()
     mock_resp.json.return_value = {
@@ -135,12 +142,21 @@ def test_minio_connectivity_check_con_creds_validas():
         "Buckets": [{"Name": "bronze"}, {"Name": "silver"}, {"Name": "gold"}]
     }
 
-    with patch("lakehouse_dagster.resources.vault_resource.requests.get", return_value=mock_resp), \
-         patch("lakehouse_dagster.assets.vault_demo.minio_check.boto3.client", return_value=mock_s3):
-
+    with (
+        patch(
+            "lakehouse_dagster.resources.vault_resource.requests.get",
+            return_value=mock_resp,
+        ),
+        patch(
+            "lakehouse_dagster.assets.vault_demo.minio_check.boto3.client",
+            return_value=mock_s3,
+        ),
+    ):
         result = materialize(
             [minio_connectivity_check],
-            resources={"vault": VaultResource(addr="http://fake-vault:8200", token="root")},
+            resources={
+                "vault": VaultResource(addr="http://fake-vault:8200", token="root")
+            },
         )
 
     assert result.success
@@ -158,6 +174,7 @@ Antes de testear assets individuales, asegurate de que Dagster puede cargar todo
 ```python
 def test_definitions_cargan():
     from lakehouse_dagster.definitions import defs
+
     assert defs is not None
 ```
 

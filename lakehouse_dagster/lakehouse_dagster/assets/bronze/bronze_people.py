@@ -1,6 +1,7 @@
-from dagster import asset
-import pandas as pd
 from pathlib import Path
+
+import pandas as pd
+from dagster import asset
 
 REPO_ROOT = Path(__file__).parents[4]
 

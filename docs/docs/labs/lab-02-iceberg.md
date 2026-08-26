@@ -30,35 +30,58 @@ Ahora solo vamos a:
 - crear tablas
 - probar lecturas/escrituras
 
-### PASO 1 - Crear carpeta para scripts de Iceberg
+### PASO 1 - Entender qué catálogo vamos a usar
 
-```bash
-mkdir -p src/iceberg
+Una tabla Iceberg necesita un **catálogo**: el componente que sabe cuál es el
+snapshot vigente de cada tabla. En este lab usamos el catálogo más simple posible,
+el tipo `hadoop`: la metadata vive como archivos en MinIO, al lado de los datos.
+
+- **Ventaja**: cero servicios extra. Solo necesitás el bucket.
+- **Límite**: no tiene ramas ni commits. Eso llega en el Lab 3 con Nessie.
+
+La configuración está en `src/spark/utils.py`, en el catálogo llamado `iceberg`:
+
+```python
+.config("spark.sql.catalog.iceberg", "org.apache.iceberg.spark.SparkCatalog")
+.config("spark.sql.catalog.iceberg.type", "hadoop")
+.config("spark.sql.catalog.iceberg.warehouse", "s3a://bronze/iceberg/warehouse")
 ```
 
-### PASO 2 - Configurar catálogo Iceberg (simple, sin Nessie aún)
+Por eso en **este lab** las tablas se llaman `iceberg.bronze_people`: `iceberg` es
+el nombre del catálogo, no del formato.
 
-Creamos un catálogo tipo "rest" usando MinIO como warehouse.
-`src/iceberg/catalog_config.py`:
+!!! note "Ojo: esto cambia en el Lab 3"
+    A partir del Lab 3 el curso usa Nessie como catálogo y las tablas pasan a
+    llamarse `nessie.bronze.people` — catálogo, namespace, tabla. Este catálogo
+    `hadoop` existe para que veas el escalón anterior: **un table format sin
+    servidor de catálogo**, con sus límites (sin ramas, sin nombres de tres
+    niveles, DuckDB obligado a leer por ruta). Es el "antes" que hace obvio el
+    "después".
 
-> Pero como todavía no montamos un REST catalog, vamos a usar un enfoque más directo con pyiceberg + rutas S3.
+### PASO 2 - Preparar datos de ejemplo en MinIO
 
-Para este lab, vamos a trabajar con Iceberg + DuckDB, que tiene soporte nativo.
-
-### PASO 3 - Preparar datos de ejemplo en MinIO
-
-Asegurarse que exista `data/bronze/people.csv` en MinIO.
-
-### PASO 4 - Abrir DuckDB con soporte Iceberg
+Asegurate de que exista `data/bronze/people.csv` y que el bucket `bronze` esté creado:
 
 ```bash
-sudo snap install duckdb
-duckdb
+python src/minio/test_minio.py
 ```
 
-### PASO 5 - Definir el warehouse de Iceberg sobre MinIO
+### PASO 3 - Abrir DuckDB con soporte Iceberg
 
-En este lab vamos a usar el filesystem local como warehouse, pero conceptualmente es el mismo patrón que luego usarás con MinIO.
+DuckDB ya está instalado como dependencia del proyecto (`duckdb==1.5.2` en el
+`pyproject.toml`), así que **no hace falta instalarlo por separado**. Para la CLI
+interactiva:
+
+```bash
+python -c "import duckdb; duckdb.sql('SELECT 1').show()"   # validar la librería
+duckdb                                                      # CLI, si la tenés instalada
+```
+
+!!! note
+    Todos los pasos de este lab que muestran SQL de DuckDB también existen como
+    scripts Python en `src/duckdb/`. Si no querés instalar la CLI, usá los scripts.
+
+### PASO 4 - Conectar DuckDB a MinIO
 
 **En DuckDB**
 
@@ -82,7 +105,7 @@ SET s3_region='us-east-1';
 SELECT * FROM glob('s3://bronze/*');
 ```
 
-### PASO 6 - Crear una tabla Iceberg con Spark + datos iniciales
+### PASO 5 - Crear una tabla Iceberg con Spark + datos iniciales
 
 Ejecutar el script `src/spark/02_create_people_table.py`.
 
@@ -98,10 +121,13 @@ SELECT * FROM iceberg_scan('s3://bronze/iceberg/warehouse/bronze_people');
 python src/duckdb/01_read_people_table.py
 ```
 
-Para hacer una query como es SQL, hay que tener un catalog Polaris o Nessie.
-Por ahora Nessie, Polaris cuando esté más maduro.
+!!! note "¿Por qué `iceberg_scan('s3://...')` y no `SELECT * FROM bronze_people`?"
+    Con el catálogo `hadoop` no hay un servicio que resuelva nombres de tabla, así
+    que DuckDB necesita la ruta explícita del warehouse. Para consultar por nombre
+    hace falta un catálogo REST — Nessie (Lab 3) o Polaris. En este curso usamos
+    Nessie; Polaris queda como alternativa a mirar cuando madure.
 
-### PASO 7 - Insertar nuevos datos en la tabla Iceberg
+### PASO 6 - Insertar nuevos datos en la tabla Iceberg
 
 Ejecutar
 
@@ -117,7 +143,7 @@ También se puede leer con `python src/duckdb/01_read_people_table.py`.
 
 > One limitation to be aware of: DuckDB's Iceberg extension currently has no write support, so INSERT INTO iceberg.bronze_people won't work - writes must go through Spark. DuckDB's role in this lakehouse is as a fast analytical read layer.
 
-### PASO 8 - Ver snapshots (versionado)
+### PASO 7 - Ver snapshots (versionado)
 
 Ejecutar
 
@@ -127,7 +153,7 @@ python src/duckdb/02_read_snapshot_version.py
 
 Deberías ver 2 `snapshot_id`.
 
-### PASO 9 - Time travel a snapshot anterior
+### PASO 8 - Time travel a snapshot anterior
 
 **Tomá el `snapshot_id` del primer snapshot y ejecutá**
 
@@ -142,6 +168,37 @@ Deberías ver los datos antes del update.
 - Podés hacer SELECT * sin errores.
 - Hay múltiples snapshots en `iceberg_internals.snapshots`.
 - El time travel devuelve el estado anterior de los datos.
+
+## ¡Momento Click! 🎯
+
+!!! success "Time travel en 3 pasos"
+    1. **Anotá** el `snapshot_id` del paso 7 (antes de insertar filas nuevas).
+    2. Ejecutá `python src/spark/03_insert_people_table.py` para agregar más datos.
+    3. Ejecutá `python src/duckdb/03_read_people_table_as_version.py` apuntando al snapshot original.
+
+    Las filas nuevas **no aparecen** en la consulta del snapshot viejo. Iceberg nunca
+    sobreescribe el Parquet anterior — solo agrega snapshots como commits inmutables.
+    Si algo sale mal en producción, podés volver a cualquier punto del tiempo sin
+    restaurar backups.
+
+## Troubleshooting frecuente
+
+!!! warning "Si algo no anda"
+    **`NoSuchTableException`** → corré primero `python src/spark/02_create_people_table.py`.
+
+    **DuckDB no lee la tabla desde S3**
+    ```sql
+    SET s3_endpoint='localhost:9000';
+    SET s3_url_style='path';
+    SET s3_use_ssl=false;
+    ```
+    Aseguráte de correr estas tres líneas antes del `iceberg_scan()`.
+
+    **`NoSuchObjectException` en time travel** → el `snapshot_id` debe estar entre los que
+    lista `iceberg_internals.snapshots`. Copiará uno entero, sin truncar.
+
+    **Spark descarga jars la primera vez y tarda 2-3 min** → normal, son unos 300MB.
+    Después quedan en caché local en `~/.ivy2/`.
 
 ## Resultado esperado
 

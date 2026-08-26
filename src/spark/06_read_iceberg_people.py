@@ -1,7 +1,7 @@
-from utils import get_spark
+from utils import get_spark_with_nessie
 
-spark = get_spark("mi-app")
-spark.sql("SELECT * FROM iceberg.bronze_people").show()
-# df = spark.read.format("iceberg").load("iceberg.bronze_people").show()
+spark = get_spark_with_nessie("mi-app")
+spark.sql("SELECT * FROM nessie.bronze.people").show()
+# df = spark.read.format("iceberg").load("nessie.bronze.people").show()
 
 spark.stop()

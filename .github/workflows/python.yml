@@ -17,11 +17,13 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@v3
 
+      # Ruff pineado: 'uvx ruff' sin versión trae la última release, y una regla
+      # nueva puede poner el CI en rojo sin que hayas tocado una línea de código.
       - name: Ruff check
-        run: uvx ruff check .
+        run: uvx ruff@0.15.14 check .
 
       - name: Ruff format (check)
-        run: uvx ruff format --check .
+        run: uvx ruff@0.15.14 format --check .
 
   tests:
     runs-on: ubuntu-latest

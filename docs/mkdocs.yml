@@ -21,7 +21,10 @@ nav:
       - Lab 8 - CI/CD: labs/lab-08-ci-cd.md
       - Lab 9 - IA Aplicada: labs/lab-09-ai.md
       - Lab 10 - Capstone: labs/lab-10-capstone.md
+      - Bonus:
+          - Lab 11 - RAG Local sobre el Lakehouse: labs/lab-11-rag.md
   - Appendix:
+      - Recorrido del alumno: appendix/student-runbook.md
       - Cómo documentar el proyecto: appendix/project-documentation.md
       - Tests para Assets de Dagster: appendix/testing-dagster.md
 

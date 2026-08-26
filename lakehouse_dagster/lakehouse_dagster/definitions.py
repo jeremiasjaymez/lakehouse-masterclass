@@ -1,21 +1,17 @@
 from dagster import Definitions, load_assets_from_package_module
 
-from lakehouse_dagster.assets import bronze, silver, gold
-
 # Importamos los assets del demo de Vault.
-from lakehouse_dagster.assets import vault_demo
-
 # Importamos el asset de IA (embeddings con Ollama).
-from lakehouse_dagster.assets import ai_enrich
+from lakehouse_dagster.assets import ai_enrich, bronze, gold, silver, vault_demo
 
 # Importamos los jobs.
-from lakehouse_dagster.jobs import etl_job, bronze_job, silver_job, gold_job
-
-# Importamos el schedule.
-from lakehouse_dagster.schedules import daily_etl_schedule
+from lakehouse_dagster.jobs import bronze_job, etl_job, gold_job, silver_job
 
 # Recurso para Vault
 from lakehouse_dagster.resources.vault_resource import VaultResource
+
+# Importamos el schedule.
+from lakehouse_dagster.schedules import daily_etl_schedule
 
 defs = Definitions(
     assets=[

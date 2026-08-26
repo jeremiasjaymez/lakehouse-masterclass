@@ -53,7 +53,7 @@ dagster project scaffold --name lakehouse_dagster
 ```
 
 #Agregar variable en lakehouse_dagster/.env
-export DAGSTER_HOME=/home/jeremias/repos/lakehouse-masterclass/.dagster
+export DAGSTER_HOME=$(pwd)/.dagster
 
 ```bash
 # 3. Levantar la UI para verificar
@@ -65,17 +65,17 @@ dagster dev
 [project]
 name = "lakehouse_dagster"
 version = "0.1.0"
-description = "Add your description here"
+description = "Lakehouse Masterclass — Dagster project"
 readme = "README.md"
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "boto3==1.43.10",
     "dagster==1.13.5",
     "dagster-cloud==1.13.5",
     "ollama==0.6.2",
-    "pandas==3.0.3",
+    "pandas==2.2.3",
     "pyiceberg==0.11.1",
-    "pyspark==4.1.1",
+    "pyspark==3.5.4",
 ]
 
 [project.optional-dependencies]
@@ -129,8 +129,8 @@ Editar estos archivos:
 
 ### PASO 7 - Crear job que ejecute todos los assets
 
-- `/home/jeremias/repos/lakehouse-masterclass/lakehouse_dagster/lakehouse_dagster/jobs/etl_job.py`
-- `/home/jeremias/repos/lakehouse-masterclass/lakehouse_dagster/lakehouse_dagster/jobs/__init__.py`
+- `lakehouse_dagster/lakehouse_dagster/jobs/etl_job.py`
+- `lakehouse_dagster/lakehouse_dagster/jobs/__init__.py`
 
 ### PASO 8 - Crear schedule diario
 
@@ -176,6 +176,45 @@ En la UI:
 - Podés ejecutar el pipeline
 - El lineage se muestra correctamente
 - Los assets se ejecutan en orden
+
+## ¡Momento Click! 🎯
+
+!!! success "Lineage automático + observabilidad de assets"
+    1. Matealización inicial: en la UI ir a **Assets**, seleccionar todas las tablas
+       y hacer **Materialize**.
+    2. Hacer click en `gold_people` → vas a ver el grafo:
+       `bronze_people → silver_people → gold_people`
+    3. Ahora **rompé el pipeline a propósito**: renambá el CSV o cambiá su path
+       en `bronze_people.py`. Re-materialización → Dagster muestra exactamente
+       qué falló y qué assets downstream quedaron sin datos válidos.
+
+    Eso es lo que no tenés con scripts sueltos + cron: **lineage, observabilidad y
+    manejo de fallos integrados**. Dagster sabe qué alimenta qué sin que lo
+    configures explícitamente.
+
+## Troubleshooting frecuente
+
+!!! warning "Si algo no anda"
+    **`Port 3000 already in use`**
+    ```bash
+    lsof -i :3000
+    kill -9 <PID>
+    ```
+    O cambiá el puerto: `dagster dev --port 3001`.
+
+    **`ModuleNotFoundError: lakehouse_dagster`** → el paquete no está instalado en el venv.
+    ```bash
+    uv pip install -e ./lakehouse_dagster --no-deps
+    ```
+
+    **Assets no aparecen en la UI** → verificar que `definitions.py` importa y
+    registra el módulo correspondiente con `load_assets_from_package_module`.
+
+    **`dagster dev` corre pero la UI está en blanco** → verificar que
+    `DAGSTER_HOME` apunta a un directorio existente. Creálo si no existe:
+    ```bash
+    mkdir -p .dagster
+    ```
 
 ## Resultado esperado
 

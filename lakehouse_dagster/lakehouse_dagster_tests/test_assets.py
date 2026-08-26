@@ -8,18 +8,17 @@ Tres estrategias demostradas:
   4. import de defs      → smoke test de que Dagster levanta sin explotar
 """
 
+from unittest.mock import MagicMock, patch
+
 import pandas as pd
-from unittest.mock import patch, MagicMock
-
 from dagster import materialize
-
 from lakehouse_dagster.assets.bronze.bronze_people import bronze_people
 from lakehouse_dagster.assets.silver.silver_people import silver_people
 from lakehouse_dagster.assets.vault_demo.minio_check import minio_connectivity_check
 from lakehouse_dagster.resources.vault_resource import VaultResource
 
-
 # ─── 1. bronze_people lee el CSV real y devuelve un DataFrame ─────────────────
+
 
 def test_bronze_people_carga_csv():
     result = materialize([bronze_people])
@@ -31,6 +30,7 @@ def test_bronze_people_carga_csv():
 
 # ─── 2. silver_people agrega name_upper (transformación pura) ─────────────────
 
+
 def test_silver_people_agrega_columna():
     entrada = pd.DataFrame({"id": [1, 2], "name": ["jeremias", "ada"]})
     # @asset es callable directamente como función normal
@@ -41,6 +41,7 @@ def test_silver_people_agrega_columna():
 
 # ─── 3. VaultResource.read_secret mockea requests.get ────────────────────────
 
+
 def test_vault_resource_devuelve_secreto():
     mock_resp = MagicMock()
     mock_resp.json.return_value = {
@@ -48,7 +49,10 @@ def test_vault_resource_devuelve_secreto():
     }
     mock_resp.raise_for_status = MagicMock()
 
-    with patch("lakehouse_dagster.resources.vault_resource.requests.get", return_value=mock_resp):
+    with patch(
+        "lakehouse_dagster.resources.vault_resource.requests.get",
+        return_value=mock_resp,
+    ):
         vault = VaultResource(addr="http://fake-vault:8200", token="root")
         creds = vault.read_secret("minio")
 
@@ -57,6 +61,7 @@ def test_vault_resource_devuelve_secreto():
 
 
 # ─── 4. minio_connectivity_check con Vault y boto3 mockeados ─────────────────
+
 
 def test_minio_connectivity_check_con_creds_validas():
     mock_resp = MagicMock()
@@ -70,12 +75,21 @@ def test_minio_connectivity_check_con_creds_validas():
         "Buckets": [{"Name": "bronze"}, {"Name": "silver"}, {"Name": "gold"}]
     }
 
-    with patch("lakehouse_dagster.resources.vault_resource.requests.get", return_value=mock_resp), \
-         patch("lakehouse_dagster.assets.vault_demo.minio_check.boto3.client", return_value=mock_s3):
-
+    with (
+        patch(
+            "lakehouse_dagster.resources.vault_resource.requests.get",
+            return_value=mock_resp,
+        ),
+        patch(
+            "lakehouse_dagster.assets.vault_demo.minio_check.boto3.client",
+            return_value=mock_s3,
+        ),
+    ):
         result = materialize(
             [minio_connectivity_check],
-            resources={"vault": VaultResource(addr="http://fake-vault:8200", token="root")},
+            resources={
+                "vault": VaultResource(addr="http://fake-vault:8200", token="root")
+            },
         )
 
     assert result.success
@@ -85,7 +99,8 @@ def test_minio_connectivity_check_con_creds_validas():
 
 # ─── 5. Smoke test: Definitions carga sin errores ────────────────────────────
 
+
 def test_definitions_cargan():
     from lakehouse_dagster.definitions import defs
-    assert defs is not None
 
+    assert defs is not None

@@ -16,7 +16,7 @@ Para demostrar la rotación en vivo:
 
 import boto3
 from botocore.client import Config
-from dagster import asset, AssetExecutionContext
+from dagster import AssetExecutionContext, asset
 
 from lakehouse_dagster.resources.vault_resource import VaultResource
 

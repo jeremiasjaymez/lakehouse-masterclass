@@ -20,7 +20,7 @@ Spark + Iceberg + Nessie + MinIO + Vault + Dagster, todo via docker-compose.
 - Dagster usa API moderna: `ConfigurableResource`, no `@resource` legacy.
 - Python: nada de type hints exhaustivos ni docstrings largos. Estilo de
   notebook educativo.
-- Ruff es el linter, correrlo para evitar fallas en CI.
+- Ruff es el linter, correrlo para evitar fallas en CI. Correr  `uvx ruff check . --fix` y `uvx ruff format -- .`
 
 ## Qué NO hacer
 - No proponer refactors de archivos viejos "de paso".
