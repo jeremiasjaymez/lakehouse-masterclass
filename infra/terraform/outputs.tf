@@ -1,5 +1,5 @@
 output "buckets_creados" {
-  description = "Buckets del medallón aprovisionados en MinIO"
+  description = "Buckets del medallón aprovisionados en RustFS"
   value = [
     minio_s3_bucket.bronze.bucket,
     minio_s3_bucket.silver.bucket,
@@ -10,5 +10,5 @@ output "buckets_creados" {
 
 output "vault_secret_path" {
   description = "Path completo del secreto en Vault (lo leen Spark y Dagster)"
-  value       = vault_kv_secret_v2.minio_creds.path
+  value       = vault_kv_secret_v2.s3_creds.path
 }

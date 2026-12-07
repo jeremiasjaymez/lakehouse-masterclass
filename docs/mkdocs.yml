@@ -11,7 +11,7 @@ nav:
   - Guide: guide.md
   - Labs:
       - Lab 0 - Setup Global: labs/lab-00-setup-global.md
-      - Lab 1 - MinIO: labs/lab-01-minio.md
+      - Lab 1 - Storage S3: labs/lab-01-storage.md
       - Lab 2 - Iceberg: labs/lab-02-iceberg.md
       - Lab 3 - Nessie: labs/lab-03-nessie.md
       - Lab 4 - Spark: labs/lab-04-spark.md
@@ -28,6 +28,7 @@ nav:
       - Guía de la cohorte: appendix/cohorte.md
       - Cómo documentar el proyecto: appendix/project-documentation.md
       - Tests para Assets de Dagster: appendix/testing-dagster.md
+      - Cómo se mantiene este curso (con IA): appendix/material-con-ia.md
 
 markdown_extensions:
   - admonition

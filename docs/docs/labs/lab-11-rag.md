@@ -25,7 +25,7 @@ El momento AHA de este lab es ver que el Lakehouse no solo sirve para datos anal
 ## Prerrequisitos
 
 - LAB 0 a LAB 10 completados.
-- MinIO funcionando.
+- RustFS funcionando.
 - Iceberg funcionando.
 - Spark funcionando.
 - Ollama instalado y corriendo.

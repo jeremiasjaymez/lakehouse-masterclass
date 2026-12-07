@@ -4,12 +4,12 @@ Objetivo: escribir tests útiles para assets de Dagster sin levantar servicios e
 
 ## ¿Por qué testear assets?
 
-Un asset sin test es un script con nombre bonito. El argumento clásico de "los tests tardan mucho en escribirse" se invierte rápido cuando empezás a agregar assets que tocan MinIO, Vault, Iceberg y Spark al mismo tiempo: sin mocks, un test tarda segundos; con servicios reales, puede tardar minutos y depende de que docker compose esté levantado.
+Un asset sin test es un script con nombre bonito. El argumento clásico de "los tests tardan mucho en escribirse" se invierte rápido cuando empezás a agregar assets que tocan RustFS, Vault, Iceberg y Spark al mismo tiempo: sin mocks, un test tarda segundos; con servicios reales, puede tardar minutos y depende de que docker compose esté levantado.
 
 Tres beneficios concretos para el Lakehouse:
 
 - **Confianza para refactorear**: si `silver_people` sigue devolviendo `name_upper`, el test lo dice.
-- **CI/CD honesto**: el workflow de GitHub Actions corre los tests sin Docker, sin Vault, sin MinIO. Si pasa, el código está sano.
+- **CI/CD honesto**: el workflow de GitHub Actions corre los tests sin Docker, sin Vault, sin RustFS. Si pasa, el código está sano.
 - **Documentación ejecutable**: el test muestra exactamente qué columnas y tipos produce cada asset.
 
 ## Prerrequisitos
@@ -94,7 +94,7 @@ def test_silver_people_agrega_columna():
 
 ### PATRÓN 3 — Mock de dependencias externas
 
-Para assets que hablan con Vault, MinIO, APIs, etc. La idea: reemplazás la llamada HTTP (o boto3) con un objeto falso que devuelve lo que vos querés.
+Para assets que hablan con Vault, RustFS, APIs, etc. La idea: reemplazás la llamada HTTP (o boto3) con un objeto falso que devuelve lo que vos querés.
 
 **Mockear el VaultResource**
 
@@ -115,7 +115,7 @@ def test_vault_resource_devuelve_secreto():
         return_value=mock_resp,
     ):
         vault = VaultResource(addr="http://fake-vault:8200", token="root")
-        creds = vault.read_secret("minio")
+        creds = vault.read_secret("s3")
 
     assert creds["access_key"] == "admin"
 ```
@@ -127,10 +127,10 @@ def test_vault_resource_devuelve_secreto():
 
 ```python
 from dagster import materialize
-from lakehouse_dagster.assets.vault_demo.minio_check import minio_connectivity_check
+from lakehouse_dagster.assets.vault_demo.s3_check import s3_connectivity_check
 
 
-def test_minio_connectivity_check_con_creds_validas():
+def test_s3_connectivity_check_con_creds_validas():
     mock_resp = MagicMock()
     mock_resp.json.return_value = {
         "data": {"data": {"access_key": "admin", "secret_key": "password"}}
@@ -148,24 +148,24 @@ def test_minio_connectivity_check_con_creds_validas():
             return_value=mock_resp,
         ),
         patch(
-            "lakehouse_dagster.assets.vault_demo.minio_check.boto3.client",
+            "lakehouse_dagster.assets.vault_demo.s3_check.boto3.client",
             return_value=mock_s3,
         ),
     ):
         result = materialize(
-            [minio_connectivity_check],
+            [s3_connectivity_check],
             resources={
                 "vault": VaultResource(addr="http://fake-vault:8200", token="root")
             },
         )
 
     assert result.success
-    buckets = result.output_for_node("minio_connectivity_check")
+    buckets = result.output_for_node("s3_connectivity_check")
     assert "bronze" in buckets
 ```
 
 !!! warning
-    El path del `patch` tiene que coincidir con **dónde se importa el símbolo**, no dónde está definido. Si `minio_check.py` hace `import boto3`, el patch va en `lakehouse_dagster.assets.vault_demo.minio_check.boto3.client`.
+    El path del `patch` tiene que coincidir con **dónde se importa el símbolo**, no dónde está definido. Si `s3_check.py` hace `import boto3`, el patch va en `lakehouse_dagster.assets.vault_demo.s3_check.boto3.client`.
 
 ## PASO 1 — Smoke test de Definitions
 
@@ -193,7 +193,7 @@ Resultado esperado:
 PASSED test_bronze_people_carga_csv
 PASSED test_silver_people_agrega_columna
 PASSED test_vault_resource_devuelve_secreto
-PASSED test_minio_connectivity_check_con_creds_validas
+PASSED test_s3_connectivity_check_con_creds_validas
 PASSED test_definitions_cargan
 5 passed in 1.54s
 ```
@@ -234,5 +234,5 @@ Push al repo y verificá en **GitHub → Actions → Python CI** que el job `tes
 Al finalizar este apéndice:
 
 - 5 tests corriendo en menos de 2 segundos.
-- CI verde sin necesitar Docker, Vault ni MinIO.
+- CI verde sin necesitar Docker, Vault ni RustFS.
 - Patrón claro para agregar tests a cualquier asset nuevo.

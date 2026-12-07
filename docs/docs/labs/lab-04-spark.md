@@ -1,7 +1,7 @@
-# LAB 4 - Spark: Compute Layer sobre Iceberg + MinIO
+# LAB 4 - Spark: Compute Layer sobre Iceberg + RustFS
 
 !!! tip
-    En este lab vas a usar Spark como motor de cómputo del Lakehouse, leyendo y escribiendo tablas Iceberg sobre MinIO, con Nessie como catálogo versionado.
+    En este lab vas a usar Spark como motor de cómputo del Lakehouse, leyendo y escribiendo tablas Iceberg sobre RustFS, con Nessie como catálogo versionado.
 
 ## ¿Por qué Spark?
 
@@ -17,7 +17,7 @@ Necesitamos un motor de cómputo que entienda Iceberg, escale de un laptop a un 
 ## Prerrequisitos
 
 - LAB 0, 1, 2 y 3 completados.
-- MinIO corriendo (http://localhost:9000).
+- RustFS corriendo (http://localhost:9000).
 - Nessie corriendo (http://localhost:19120) — desde este lab es obligatorio.
 - Entorno activado:
 
@@ -51,7 +51,7 @@ Archivo de referencia: `src/spark/05_spark_session.py`.
 python src/spark/05_spark_session.py
 ```
 
-- Si ves los números del 0 al 9, Spark está OK.
+- Si ves los números del 0 al 4 y `Spark OK`, Spark está OK.
 
 ### PASO 3 - Los dos helpers de sesión
 
@@ -75,7 +75,7 @@ spark = get_spark_with_nessie("mi-app", ref="dev")  # rama dev
 
 - Catálogo Iceberg REST apuntando a `http://localhost:19120/iceberg`
 - El prefijo de rama (`<rama>|warehouse`, URL-encodeado)
-- `S3FileIO` contra MinIO en `http://127.0.0.1:9000`
+- `S3FileIO` contra RustFS en `http://127.0.0.1:9000`
 - Los jars: `iceberg-spark-runtime` + `iceberg-aws-bundle`
 
 ### PASO 4 - Leer una tabla Iceberg desde Spark
@@ -219,9 +219,9 @@ python src/nessie/02_merge_dev_to_staging.py
     .config("spark.driver.memory", "2g")
     ```
 
-    **`NoSuchBucketException`** → el bucket `bronze` no existe en MinIO.
-    `src/minio/test_minio.py` **no crea buckets**, solo sube el CSV a uno que ya
-    exista. Crealo desde la consola de MinIO (<http://localhost:9001>) como en el
+    **`NoSuchBucketException`** → el bucket `bronze` no existe en RustFS.
+    `src/storage/test_storage.py` **no crea buckets**, solo sube el CSV a uno que ya
+    exista. Crealo desde la consola de RustFS (<http://localhost:9001/rustfs/console/>) como en el
     Lab 1, o con Terraform (`terraform apply` en `infra/terraform`), o desde Python:
     ```python
     s3.create_bucket(Bucket="bronze")

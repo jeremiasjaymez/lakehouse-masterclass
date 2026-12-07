@@ -17,7 +17,7 @@ Iceberg te resuelve la tabla individual, pero ¿cómo coordinás cambios entre t
 ## Prerrequisitos
 
 - LAB 0 (setup global)
-- LAB 1 (MinIO)
+- LAB 1 (RustFS)
 - LAB 2 (Iceberg)
 - Docker funcionando
 - Entorno activado:
@@ -41,7 +41,7 @@ Catalog*. Nessie lo implementa. Eso significa que un único servidor te da:
 ```text
         Spark ─┐
       DuckDB ─┼─► Iceberg REST API ─► Nessie ─► metadata + ramas
-   pyiceberg ─┘   (protocolo estándar)     └───► MinIO (Parquet)
+   pyiceberg ─┘   (protocolo estándar)     └───► RustFS (Parquet)
 ```
 
 Comparalo con el Lab 2: ahí el catálogo era `hadoop`, un montón de archivos en un
@@ -59,12 +59,12 @@ de este lab, ese catálogo queda atrás**: todo lo que sigue usa Nessie.
 
 Vamos a levantar Nessie usando Docker y luego interactuar con su API REST.
 
-!!! warning "Nessie necesita MinIO"
-    Como Nessie ahora administra el warehouse en S3, necesita alcanzar a MinIO.
-    Los compose comparten la red `lakehouse`, así que **levantá MinIO primero**:
+!!! warning "Nessie necesita RustFS"
+    Como Nessie ahora administra el warehouse en S3, necesita alcanzar a RustFS.
+    Los compose comparten la red `lakehouse`, así que **levantá RustFS primero**:
 
     ```bash
-    docker compose -f docker-compose.minio.yml up -d
+    docker compose -f docker-compose.storage.yml up -d
     docker compose -f docker-compose.nessie.yml up -d
     ```
 
@@ -141,7 +141,7 @@ curl http://localhost:19120/api/v1/trees
 
 ### PASO 6 - Integrar Iceberg con Nessie y crear commit en dev
 
-Spark escribe -> Nessie registra el commit -> Iceberg guarda los archivos -> MinIO los almacena.
+Spark escribe -> Nessie registra el commit -> Iceberg guarda los archivos -> RustFS los almacena.
 
 El script hace cuatro cosas: carga `people.csv` en `nessie.bronze.people` (rama
 `main`), crea la rama `dev`, aplica un `UPDATE` **solo en dev**, y muestra las dos

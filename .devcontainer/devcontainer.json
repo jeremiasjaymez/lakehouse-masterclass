@@ -6,7 +6,7 @@
 
   "features": {
     // Docker adentro del contenedor: necesario para `docker compose up -d`
-    // (MinIO + Nessie + Vault).
+    // (RustFS + Nessie + Vault).
     "ghcr.io/devcontainers/features/docker-in-docker:2": {
       "version": "latest",
       "moby": true
@@ -27,8 +27,8 @@
 
   "forwardPorts": [9000, 9001, 19120, 8200, 3000, 8000],
   "portsAttributes": {
-    "9000": { "label": "MinIO API" },
-    "9001": { "label": "MinIO Console", "onAutoForward": "openBrowserOnce" },
+    "9000": { "label": "Storage S3 API" },
+    "9001": { "label": "Consola storage (/rustfs/console/)", "onAutoForward": "openBrowserOnce" },
     "19120": { "label": "Nessie" },
     "8200": { "label": "Vault" },
     "3000": { "label": "Dagster" },

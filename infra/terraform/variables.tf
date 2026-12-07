@@ -1,17 +1,17 @@
 variable "minio_server" {
-  description = "Host:puerto de MinIO (docker compose)"
+  description = "Host:puerto del storage S3 (docker compose)"
   type        = string
   default     = "localhost:9000"
 }
 
 variable "minio_user" {
-  description = "Usuario admin de MinIO"
+  description = "Usuario admin de RustFS"
   type        = string
   default     = "admin"
 }
 
 variable "minio_password" {
-  description = "Password admin de MinIO (credencial de demo, no es un secreto real)"
+  description = "Password admin de RustFS (credencial de demo, no es un secreto real)"
   type        = string
   default     = "password"
 }

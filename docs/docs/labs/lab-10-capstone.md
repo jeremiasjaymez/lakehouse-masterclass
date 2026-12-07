@@ -5,12 +5,12 @@
 
 ## ¿Por qué un Capstone?
 
-Cada lab por separado te muestra una pieza. El Capstone te obliga a ver el sistema **como un todo**: Docker Compose levanta los servicios, Terraform declara el estado inicial, Vault entrega secretos, Spark procesa sobre Iceberg en MinIO, Nessie versiona, Dagster orquesta, IA enriquece y CI/CD valida. Ese "click mental" de ver el flujo end-to-end es lo que diferencia a alguien que "tocó cada herramienta" de alguien que puede construir y razonar sobre el sistema completo.
+Cada lab por separado te muestra una pieza. El Capstone te obliga a ver el sistema **como un todo**: Docker Compose levanta los servicios, Terraform declara el estado inicial, Vault entrega secretos, Spark procesa sobre Iceberg en RustFS, Nessie versiona, Dagster orquesta, IA enriquece y CI/CD valida. Ese "click mental" de ver el flujo end-to-end es lo que diferencia a alguien que "tocó cada herramienta" de alguien que puede construir y razonar sobre el sistema completo.
 
 ## Objetivo del lab
 
 - Levantar los servicios con Docker Compose y el estado inicial con Terraform.
-- Cargar datos en MinIO (bronze).
+- Cargar datos en RustFS (bronze).
 - Crear tablas Iceberg y versionarlas con Nessie.
 - Ejecutar ETLs Spark -> Iceberg.
 - Orquestar todo con Dagster.
@@ -41,7 +41,7 @@ source .venv/bin/activate
                          |
                          v
 +---------+     +---------+---------+     +---------+
-|  Vault  |     |      MinIO        |     |  Nessie |
+|  Vault  |     |      RustFS        |     |  Nessie |
 |Secrets  |<--->|   (S3 Storage)    |<--->| Catalog |
 +---------+     +---------+---------+     +---------+
                          |
@@ -78,14 +78,14 @@ source .venv/bin/activate
     inicial** (buckets y secretos), no el runtime. Los contenedores los levanta
     Docker Compose. El orden importa:
 
-**1) Contenedores (MinIO + Nessie + Vault)**
+**1) Contenedores (RustFS + Nessie + Vault)**
 
 ```bash
 docker compose up -d
 docker ps
 ```
 
-Deberías ver `minio`, `nessie` y `vault` corriendo.
+Deberías ver `storage`, `nessie` y `vault` corriendo.
 
 **2) Estado inicial declarativo (buckets + secreto de Vault)**
 
@@ -98,7 +98,7 @@ cd ../..
 ```
 
 Esto crea/adopta los buckets `bronze`, `silver`, `gold`, `platinum` y siembra el
-secreto `minio` en Vault.
+secreto `s3` en Vault.
 
 !!! note
     Los buckets `bronze/silver/gold` los creaste a mano en el Lab 1. Por eso
@@ -113,7 +113,7 @@ docker ps
 terraform -chdir=infra/terraform output
 ```
 
-### PASO 2 - Cargar datos en bronze (MinIO)
+### PASO 2 - Cargar datos en bronze (RustFS)
 
 El dataset del curso está en `data/bronze/people.csv` (15 filas):
 
@@ -125,10 +125,10 @@ id,name,bio,department,country
 ...
 ```
 
-**Subir a MinIO**
+**Subir a RustFS**
 
 ```bash
-python src/minio/test_minio.py
+python src/storage/test_storage.py
 ```
 
 El script sube `people.csv` al bucket `bronze`, lo vuelve a descargar como
@@ -219,7 +219,7 @@ lakehouse_dagster/lakehouse_dagster/assets/
 ├── silver/silver_people.py          → agrega name_upper
 ├── gold/gold_people.py              → agrega record_source
 ├── ai_enrich/ai_enriched_people.py  → embeddings con Ollama
-└── vault_demo/minio_check.py        → conectividad a MinIO con creds de Vault
+└── vault_demo/s3_check.py        → conectividad a RustFS con creds de Vault
 ```
 
 El encadenado se declara por nombre de parámetro:
@@ -269,7 +269,7 @@ dagster dev
 python src/spark/09_spark_with_vault.py
 ```
 
-Lee las credenciales de MinIO desde Vault y las inyecta en la SparkSession, en lugar
+Lee las credenciales de RustFS desde Vault y las inyecta en la SparkSession, en lugar
 de hardcodearlas como hace `src/spark/utils.py`. Compará los dos archivos: esa
 diferencia es todo el Lab 6.
 
@@ -319,7 +319,7 @@ curso en `nessie.gold.knowledge_chunks` y responde preguntas con fuentes.
 !!! important
     Completá esta validación antes de cerrar el capstone.
 
-- Contenedores corriendo (`docker ps` muestra minio, nessie, vault)
+- Contenedores corriendo (`docker ps` muestra storage, nessie, vault)
 - `terraform apply` sin errores y buckets/secreto creados
 - `people.csv` visible en el bucket `bronze`
 - `nessie.bronze.people` legible desde Spark y DuckDB

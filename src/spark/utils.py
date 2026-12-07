@@ -2,9 +2,9 @@ from urllib.parse import quote
 
 from pyspark.sql import SparkSession
 
-MINIO_ENDPOINT = "http://127.0.0.1:9000"
-MINIO_ACCESS_KEY = "admin"
-MINIO_SECRET_KEY = "password"
+S3_ENDPOINT = "http://127.0.0.1:9000"
+S3_ACCESS_KEY = "admin"
+S3_SECRET_KEY = "password"
 
 NESSIE_URI = "http://localhost:19120/iceberg"
 NESSIE_WAREHOUSE = "warehouse"
@@ -16,7 +16,7 @@ PACKAGES = (
 )
 
 # Catálogo Nessie vía Iceberg REST (Lab 3 en adelante).
-# iceberg-aws-bundle trae S3FileIO, que es como el cliente REST habla con MinIO.
+# iceberg-aws-bundle trae S3FileIO, que es como el cliente REST habla con el storage S3.
 PACKAGES_NESSIE = (
     "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.7.1,"
     "org.apache.iceberg:iceberg-aws-bundle:1.7.1"
@@ -26,7 +26,7 @@ PACKAGES_NESSIE = (
 def get_spark(app_name: str = "spark-iceberg") -> SparkSession:
     """SparkSession con el catálogo Hadoop — SOLO para el Lab 2.
 
-    Es el catálogo más simple que existe: la metadata son archivos en MinIO, no
+    Es el catálogo más simple que existe: la metadata son archivos en el storage S3, no
     hay servidor. Sirve para entender qué resuelve un table format antes de sumar
     un catálogo de verdad. No tiene ramas ni identificadores de tres niveles.
 
@@ -43,10 +43,10 @@ def get_spark(app_name: str = "spark-iceberg") -> SparkSession:
         .config("spark.sql.catalog.iceberg", "org.apache.iceberg.spark.SparkCatalog")
         .config("spark.sql.catalog.iceberg.type", "hadoop")
         .config("spark.sql.catalog.iceberg.warehouse", "s3a://bronze/iceberg/warehouse")
-        # MinIO (S3 compatible) vía el conector s3a de Hadoop
-        .config("spark.hadoop.fs.s3a.endpoint", MINIO_ENDPOINT)
-        .config("spark.hadoop.fs.s3a.access.key", MINIO_ACCESS_KEY)
-        .config("spark.hadoop.fs.s3a.secret.key", MINIO_SECRET_KEY)
+        # Storage S3-compatible vía el conector s3a de Hadoop
+        .config("spark.hadoop.fs.s3a.endpoint", S3_ENDPOINT)
+        .config("spark.hadoop.fs.s3a.access.key", S3_ACCESS_KEY)
+        .config("spark.hadoop.fs.s3a.secret.key", S3_SECRET_KEY)
         .config("spark.hadoop.fs.s3a.path.style.access", "true")
         .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")
         .config("spark.hadoop.fs.s3a.connection.ssl.enabled", "false")
@@ -83,14 +83,14 @@ def get_spark_with_nessie(
         .config("spark.sql.catalog.nessie.type", "rest")
         .config("spark.sql.catalog.nessie.uri", NESSIE_URI)
         .config("spark.sql.catalog.nessie.prefix", prefix)
-        # S3FileIO habla directo con MinIO (no pasa por el conector s3a)
+        # S3FileIO habla directo con el storage S3 (no pasa por el conector s3a)
         .config(
             "spark.sql.catalog.nessie.io-impl", "org.apache.iceberg.aws.s3.S3FileIO"
         )
-        .config("spark.sql.catalog.nessie.s3.endpoint", MINIO_ENDPOINT)
+        .config("spark.sql.catalog.nessie.s3.endpoint", S3_ENDPOINT)
         .config("spark.sql.catalog.nessie.s3.path-style-access", "true")
-        .config("spark.sql.catalog.nessie.s3.access-key-id", MINIO_ACCESS_KEY)
-        .config("spark.sql.catalog.nessie.s3.secret-access-key", MINIO_SECRET_KEY)
+        .config("spark.sql.catalog.nessie.s3.access-key-id", S3_ACCESS_KEY)
+        .config("spark.sql.catalog.nessie.s3.secret-access-key", S3_SECRET_KEY)
         .getOrCreate()
     )
 
@@ -104,10 +104,10 @@ def _nessie_catalog_config(builder, catalog: str, ref: str):
         "uri": NESSIE_URI,
         "prefix": prefix,
         "io-impl": "org.apache.iceberg.aws.s3.S3FileIO",
-        "s3.endpoint": MINIO_ENDPOINT,
+        "s3.endpoint": S3_ENDPOINT,
         "s3.path-style-access": "true",
-        "s3.access-key-id": MINIO_ACCESS_KEY,
-        "s3.secret-access-key": MINIO_SECRET_KEY,
+        "s3.access-key-id": S3_ACCESS_KEY,
+        "s3.secret-access-key": S3_SECRET_KEY,
     }
     for key, value in opts.items():
         suffix = f".{key}" if key else ""

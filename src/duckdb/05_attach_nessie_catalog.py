@@ -26,7 +26,7 @@ con.execute("INSTALL httpfs; LOAD httpfs;")
 con.execute("SET unsafe_enable_version_guessing = true;")
 
 con.execute("""
-    CREATE OR REPLACE SECRET minio_secret (
+    CREATE OR REPLACE SECRET s3_secret (
         TYPE s3, KEY_ID 'admin', SECRET 'password',
         ENDPOINT '127.0.0.1:9000', USE_SSL false,
         URL_STYLE 'path', REGION 'us-east-1'

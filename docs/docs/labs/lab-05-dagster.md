@@ -17,7 +17,7 @@ Un Lakehouse sin orquestación son scripts cron sueltos y esperanza. Podríamos 
 ## Prerrequisitos
 
 - LAB 0 (setup global)
-- LAB 1 (MinIO)
+- LAB 1 (RustFS)
 - LAB 2 (Iceberg)
 - LAB 3 (Nessie)
 - LAB 4 (Spark)

@@ -20,7 +20,7 @@ Llamarle a OpenAI por cada fila de tu tabla es caro, lento y manda tus datos a o
 
 - LAB 0 a LAB 8 completados.
 - Spark funcionando.
-- MinIO funcionando.
+- RustFS funcionando.
 - Iceberg funcionando.
 - Dagster funcionando.
 - Entorno activado:

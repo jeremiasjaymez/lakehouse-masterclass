@@ -2,6 +2,34 @@
 
 Esta guía funciona como índice de la masterclass y punto de entrada para todos los labs.
 
+## ¿Por dónde empiezo?
+
+| Si sos... | Leé, en este orden |
+|---|---|
+| **Alumno** | [Lab 0](labs/lab-00-setup-global.md) → cada lab en orden → el [Recorrido del alumno](appendix/student-runbook.md) como mapa y para chequear que vas bien. |
+| **Instructor** | La [Guía de la cohorte](appendix/cohorte.md) (formato, pre-work, guion de las 4 sesiones) → corré `./scripts/smoke-test.sh` la semana antes → el runbook como guion técnico. |
+| **Quien mantiene el material** | [Cómo se mantiene este curso](appendix/material-con-ia.md): `CLAUDE.md`, skills y smoke test. |
+
+## El hilo conductor: un dataset, de punta a punta
+
+Todo el curso sigue a **un solo archivo**, `data/bronze/people.csv` (15 personas con
+una bio), y cada lab le agrega una capacidad. Si en algún momento te perdés, ubicá en
+qué fila estás:
+
+| Lab | Qué le pasa a `people.csv` | La pregunta que responde |
+|---|---|---|
+| 1 | Se sube a un bucket S3 (`bronze`) | ¿Dónde viven los datos, sin depender de un cloud? |
+| 2 | Se vuelve una tabla Iceberg con snapshots | ¿Cómo tengo transacciones y time travel sobre archivos? |
+| 3 | Pasa a `nessie.bronze.people`, con ramas | ¿Cómo pruebo cambios sin romper producción? |
+| 4 | Spark la limpia en `nessie.silver.people` | ¿Cómo transformo, y cómo la encuentra otro motor (DuckDB)? |
+| 5 | Dagster declara bronze → silver → gold | ¿Quién corre qué, en qué orden, y qué depende de qué? |
+| 6 | Las credenciales salen del código a Vault | ¿Dónde van los secretos? |
+| 7 | Buckets y secretos pasan a ser código | ¿Cómo reconstruyo el entorno desde cero? |
+| 8 | Cada cambio se valida en CI | ¿Cómo sé que no rompí nada? |
+| 9 | La `bio` se vuelve un embedding en `nessie.silver.people_embeddings` | ¿Cómo agrego IA sin sacar los datos del Lakehouse? |
+| 10 | Todo junto, de punta a punta | ¿Puedo explicar el sistema completo? |
+| 11 | La documentación del curso se indexa en `nessie.gold.knowledge_chunks` | ¿Puede el Lakehouse ser mi vector store? |
+
 ## Modos de uso
 
 Hay dos formas de recorrer el material según el contexto:
@@ -22,7 +50,7 @@ Ideal para workshops presenciales o sesiones sincrónicas de 4-8 horas.
 
     1. Lab 0 completo (WSL2 + Docker + uv + `uv sync`).
     2. `ollama pull llama3.1` y `ollama pull nomic-embed-text` (PASO 11 del Lab 0).
-    3. Un `docker compose pull` para bajar MinIO, Nessie y Vault.
+    3. Un `docker compose pull` para bajar RustFS, Nessie y Vault.
     4. Una corrida de `python src/spark/01_test_spark.py`, que cachea ~300 MB de
        jars en `~/.ivy2/`.
 
@@ -53,10 +81,10 @@ Ideal para estudio individual a tu ritmo.
     ```
 
 !!! warning "Desde el Lab 4, Nessie es obligatorio"
-    Los Labs 0-2 solo necesitan MinIO. A partir del Lab 3 el curso usa **Nessie como
+    Los Labs 0-2 solo necesitan RustFS. A partir del Lab 3 el curso usa **Nessie como
     catálogo Iceberg REST**, y todas las tablas pasan a llamarse
     `nessie.<namespace>.<tabla>`. Como Nessie administra el warehouse en S3,
-    **necesita MinIO corriendo**: levantá siempre MinIO primero, o usá
+    **necesita RustFS corriendo**: levantá siempre RustFS primero, o usá
     `docker compose up -d` que arranca los tres servicios juntos.
 
 ## Cómo navegar
@@ -68,10 +96,10 @@ Ideal para estudio individual a tu ritmo.
 ## Índice de labs
 
 - [Lab 0 - Setup Global del Entorno](labs/lab-00-setup-global.md)
-- [Lab 1 - Storage Layer con MinIO](labs/lab-01-minio.md)
-- [Lab 2 - Iceberg: Tablas ACID sobre MinIO](labs/lab-02-iceberg.md)
+- [Lab 1 - Storage Layer con RustFS](labs/lab-01-storage.md)
+- [Lab 2 - Iceberg: Tablas ACID sobre RustFS](labs/lab-02-iceberg.md)
 - [Lab 3 - Nessie: Catálogo y Versionado de Datos](labs/lab-03-nessie.md)
-- [Lab 4 - Spark: Compute Layer sobre Iceberg + MinIO](labs/lab-04-spark.md)
+- [Lab 4 - Spark: Compute Layer sobre Iceberg + RustFS](labs/lab-04-spark.md)
 - [Lab 5 - Dagster: Orquestación Moderna del Lakehouse](labs/lab-05-dagster.md)
 - [Lab 6 - Vault: Secret Management para el Lakehouse](labs/lab-06-vault.md)
 - [Lab 7 - Terraform: Infraestructura como Código](labs/lab-07-terraform.md)
@@ -86,8 +114,10 @@ Ideal para estudio individual a tu ritmo.
 ## Apéndice
 
 - [Recorrido del alumno (runbook paso a paso)](appendix/student-runbook.md)
+- [Guía de la cohorte (instructor)](appendix/cohorte.md)
 - [Cómo documentar el proyecto](appendix/project-documentation.md)
 - [Tests para Assets de Dagster](appendix/testing-dagster.md)
+- [Cómo se mantiene este curso (con IA)](appendix/material-con-ia.md)
 
 ## Plantilla base de cada lab
 

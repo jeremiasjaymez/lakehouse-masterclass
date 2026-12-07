@@ -25,7 +25,7 @@ Todo open source, todo self-hosted, sin tarjeta de crédito.
 
 A levantar un Lakehouse completo, reproducible y soberano, usando solo herramientas open-source que podés correr en tu máquina o en cualquier nube:
 
-- **Storage**: MinIO (S3 compatible)
+- **Storage**: RustFS (S3 compatible)
 - **Table format**: Apache Iceberg (ACID, time-travel, schema evolution)
 - **Catálogo**: Project Nessie como **Iceberg REST Catalog** (ramas, commits, merges + nombres de tres niveles)
 - **Compute**: Apache Spark
@@ -58,7 +58,7 @@ bronze, silver, gold y el índice RAG comparten un único catálogo versionado p
 
 ### Sobre las licencias (importante)
 
-La mayoría del stack es open source de verdad (Apache-2.0, MIT, MPL-2.0, AGPL-3.0).
+La mayoría del stack es open source de verdad (Apache-2.0, MIT, MPL-2.0).
 **Dos herramientas no lo son**: en agosto de 2023 HashiCorp relicenció **Vault** y
 **Terraform** a **BUSL-1.1** (*source-available*, hoy con IBM como licenciante).
 
@@ -70,14 +70,21 @@ un cambio de una línea. Para eso está `docker-compose.openbao.yml` en el repo.
 
 | Herramienta | Licencia | Alternativa libre |
 |---|---|---|
-| Iceberg, Nessie, Spark, Dagster, Polaris | Apache-2.0 | — |
+| Iceberg, Nessie, Spark, Dagster, Polaris, RustFS | Apache-2.0 | — |
 | DuckDB, Ollama | MIT | — |
-| MinIO | AGPL-3.0 | — |
+| ~~MinIO~~ | AGPL-3.0, **sin imágenes públicas desde 2025** | RustFS, Garage, SeaweedFS |
 | **Vault** | **BUSL-1.1** (IBM) | OpenBao (MPL-2.0) |
 | **Terraform** | **BUSL-1.1** (IBM) | OpenTofu (MPL-2.0) |
 
 Elegir una herramienta es apostar también a su modelo de negocio. Esa es una
 decisión de arquitectura, igual que elegir el formato de tabla.
+
+**Y no es teoría: le pasó a este mismo curso.** Las primeras versiones usaban MinIO
+como storage. MinIO fue recortando la edición community hasta dejar de publicar
+imágenes, y de un día para el otro `docker compose up` empezó a fallar para cualquier
+alumno nuevo. El cambio a **RustFS** fue una imagen en el compose, porque todo el resto
+del curso habla **S3**, no "MinIO". El [Lab 1](docs/docs/labs/lab-01-storage.md)
+cuenta la historia completa.
 
 ## Stack
 
@@ -102,7 +109,7 @@ decisión de arquitectura, igual que elegir el formato de tabla.
             +------------+--------------+
                          v
                   +------+------+
-                  |    MinIO    |  <- storage
+                  |   RustFS    |  <- storage
                   +-------------+
 ```
 
@@ -117,7 +124,7 @@ el Lab 0 viene hecho. Abrilo en Codespaces (o en VS Code con *Dev Containers: Re
 Container*) y arrancá directo:
 
 ```bash
-docker compose up -d              # MinIO + Nessie + Vault
+docker compose up -d              # RustFS + Nessie + Vault
 python src/spark/01_test_spark.py
 ```
 
@@ -146,12 +153,12 @@ src/
   ai/                  # Embeddings, SQL generator y utilidades RAG
   nessie/              # Branching/merging de Nessie
   vault/               # Lectura de secretos
-  minio/, duckdb/      # Storage y capa de lectura analítica
+  storage/, duckdb/    # Storage y capa de lectura analítica
 infra/terraform/       # Infra como código
 scripts/               # reset-environment.sh — volver el entorno a cero
 lakehouse_dagster/     # Proyecto Dagster (assets, jobs, schedules)
 data/                  # bronze/silver/gold de ejemplo
-docker-compose.*.yml   # Un compose por servicio (MinIO, Nessie, Vault)
+docker-compose.*.yml   # Un compose por servicio (RustFS, Nessie, Vault)
 ```
 
 ## Labs
@@ -159,7 +166,7 @@ docker-compose.*.yml   # Un compose por servicio (MinIO, Nessie, Vault)
 | # | Lab | Tema |
 |---|-----|------|
 | 0 | [Setup global](docs/docs/labs/lab-00-setup-global.md) | WSL2 + Docker + uv |
-| 1 | [MinIO](docs/docs/labs/lab-01-minio.md) | Storage S3-compatible |
+| 1 | [RustFS](docs/docs/labs/lab-01-storage.md) | Storage S3-compatible |
 | 2 | [Iceberg](docs/docs/labs/lab-02-iceberg.md) | Table format ACID |
 | 3 | [Nessie](docs/docs/labs/lab-03-nessie.md) | Catálogo versionado |
 | 4 | [Spark](docs/docs/labs/lab-04-spark.md) | Compute + ETL bronze→silver |
@@ -173,11 +180,15 @@ docker-compose.*.yml   # Un compose por servicio (MinIO, Nessie, Vault)
 
 ## Audiencia
 
-Data engineers con experiencia media a senior que quieran entender los **fundamentos** de un Lakehouse moderno sin envolverlos en una plataforma cerrada.
+Pensado para un nivel **básico-intermedio**: alguien que ya escribe SQL y Python y
+quiere los **fundamentos** de un Lakehouse moderno sin envolverlos en una plataforma
+cerrada. Si sos senior, el valor está en otro lado: ver **cómo se enchufan todas las
+piezas entre sí** (storage, formato, catálogo, compute, orquestación, secretos, IaC, IA)
+en un sistema que podés romper y volver a levantar en tu laptop.
 
 ## Credenciales de demo
 
-Las credenciales que aparecen en los `docker-compose.*.yml` (MinIO `admin`/`password`, Vault token `root`) son **solo para uso local en esta masterclass**. En producción nunca deben estar hardcodeadas — para eso existe el Lab 6 (Vault).
+Las credenciales que aparecen en los `docker-compose.*.yml` (RustFS `admin`/`password`, Vault token `root`) son **solo para uso local en esta masterclass**. En producción nunca deben estar hardcodeadas — para eso existe el Lab 6 (Vault).
 
 Los archivos `.env` **no se versionan**. Copiá los ejemplos antes de arrancar:
 
@@ -193,7 +204,8 @@ cp lakehouse_dagster/.env.example lakehouse_dagster/.env   # ajustá DAGSTER_HOM
 The course material is in **Spanish**, but the code, scripts and configuration are
 language-agnostic and the architecture is worth a look regardless.
 
-You build a complete lakehouse from scratch: **MinIO** (S3-compatible storage),
+You build a complete lakehouse from scratch: **RustFS** (S3-compatible storage — the
+course switched from MinIO when MinIO stopped publishing community images),
 **Apache Iceberg** (ACID tables, time travel, schema evolution), **Project Nessie** as an
 **Iceberg REST Catalog** (Git-like branches, commits and merges over your data),
 **Apache Spark** for compute, **Dagster** for asset-based orchestration, **Vault** for
@@ -214,7 +226,7 @@ Two things make it different from the usual tutorial:
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jeremiasjaymez/lakehouse-masterclass)
 
 ```bash
-docker compose up -d              # MinIO + Nessie + Vault
+docker compose up -d              # RustFS + Nessie + Vault
 python src/spark/01_test_spark.py
 ```
 

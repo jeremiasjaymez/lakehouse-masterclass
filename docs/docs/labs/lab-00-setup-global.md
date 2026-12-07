@@ -23,7 +23,7 @@ Es el más importante porque prepara todo el entorno para los demás labs.
 - Docker Desktop
 - uv (gestor de entornos + dependencias)
 - Proyecto base con pyproject.toml
-- Validación de Python, Spark y MinIO
+- Validación de Python, Spark y RustFS
 
 ## Prerrequisitos
 
@@ -62,6 +62,13 @@ cat /etc/os-release
 
 ```bash
 sudo apt update && sudo apt upgrade -y
+```
+
+**Instalar Java 17** (Spark corre sobre la JVM; PySpark 3.5 necesita Java 17)
+
+```bash
+sudo apt install -y openjdk-17-jdk
+java -version                     # tiene que decir 17.x
 ```
 
 ### PASO 3 - Instalar Docker Desktop + Integración WSL2
@@ -164,6 +171,15 @@ Crear archivo en `src/spark/01_test_spark.py`.
 python src/spark/01_test_spark.py
 ```
 
+La primera vez tarda 2-3 minutos: además de probar Spark, baja a `~/.ivy2/` los
+~300 MB de jars de Iceberg que usa el resto del curso. Tiene que terminar con:
+
+```text
+master = local[*]
+...
+Spark OK — jars del curso cacheados en ~/.ivy2/
+```
+
 ### PASO 11 - (Recomendado) Descargar los modelos de IA por adelantado
 
 Los Labs 9 y 11 usan modelos locales con Ollama. Son ~5.5 GB de descarga, así que
@@ -199,6 +215,7 @@ Si todo está correcto, deberías tener:
 
 - WSL2 funcionando
 - Ubuntu actualizado
+- Java 17 instalado
 - Docker operativo
 - uv instalado
 - Proyecto Python creado
@@ -216,8 +233,6 @@ Si todo está correcto, deberías tener:
     ```
 
     ```text
-    Setting default log level to "WARN"
-    ...
     master = local[*]
     ```
 

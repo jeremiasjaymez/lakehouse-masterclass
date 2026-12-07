@@ -11,6 +11,18 @@ tenés que ver en cada uno. Sirve para dos cosas:
     al bloque siguiente hasta que el checkpoint dé verde: casi todos los problemas
     de los labs siguientes son en realidad un bloque anterior a medias.
 
+!!! success "¿Querés saber si todo anda sin correr 30 comandos?"
+    ```bash
+    ./scripts/smoke-test.sh
+    ```
+    Hace **este mismo recorrido** solo, en ~5 minutos (más la primera bajada de jars),
+    y chequea cada checkpoint de esta página. Si algo falla, te dice qué paso, qué
+    esperaba ver, y te deja el log en `.smoke-logs/`. Los bloques de IA corren solo
+    si tenés Ollama levantado con los dos modelos.
+
+    Es para **verificar**, no para reemplazar el curso: el que aprende sos vos
+    corriendo cada paso, no el script.
+
 ## Regla de oro para testear
 
 Ejecutá los comandos **desde la raíz del repo** y con el entorno activado:
@@ -33,10 +45,10 @@ Seguí el [Lab 0](../labs/lab-00-setup-global.md) completo y después:
 
 ```bash
 uv sync                                   # dependencias Python
-docker compose pull                       # imágenes MinIO + Nessie + Vault
+docker compose pull                       # imágenes RustFS + Nessie + Vault
 ollama pull llama3.1                      # ~4.7 GB
 ollama pull nomic-embed-text              # ~275 MB
-python src/spark/01_test_spark.py         # cachea ~300 MB de jars en ~/.ivy2/
+python src/spark/01_test_spark.py         # prueba Spark y cachea ~300 MB de jars
 ```
 
 **Checkpoint**
@@ -54,7 +66,7 @@ todos y el único que conviene hacer la noche anterior.
 
 ## Bloque 1 — Storage y table format (Labs 1 y 2)
 
-**Objetivo**: MinIO andando, un bucket, y una tabla Iceberg con time travel.
+**Objetivo**: RustFS andando, un bucket, y una tabla Iceberg con time travel.
 
 ```bash
 docker compose up -d
@@ -62,11 +74,11 @@ docker ps
 ```
 
 Creá los buckets `bronze`, `silver` y `gold` desde la consola
-(<http://localhost:9001>, usuario `admin` / `password`), como indica el
-[Lab 1](../labs/lab-01-minio.md).
+(<http://localhost:9001/rustfs/console/>, usuario `admin` / `password`), como indica el
+[Lab 1](../labs/lab-01-storage.md).
 
 ```bash
-python src/minio/test_minio.py            # sube people.csv a bronze
+python src/storage/test_storage.py            # sube people.csv a bronze
 python src/spark/02_create_people_table.py   # crea iceberg.bronze_people
 python src/duckdb/01_read_people_table.py    # DuckDB lee POR RUTA
 python src/spark/03_insert_people_table.py   # segundo snapshot (17 filas)
@@ -76,7 +88,7 @@ python src/duckdb/03_read_people_table_as_version.py   # time travel al primero
 
 **Checkpoint**
 
-- `test_minio.py` imprime `Archivo descargado correctamente.`
+- `test_storage.py` imprime `Archivo descargado correctamente.`
 - `01_read_people_table.py` imprime `Tabla leída correctamente: 15 filas`.
 - `02_read_snapshot_version.py` lista **2 o más** `snapshot_id`.
 - `03_read_people_table_as_version.py` viaja al snapshot viejo y muestra **15 filas**:
@@ -123,7 +135,7 @@ curl http://localhost:19120/api/v1/trees/tree/staging/log
     ```bash
     docker logs nessie | tail -20
     ```
-    Nessie necesita MinIO corriendo (administra el warehouse en S3) y guarda su
+    Nessie necesita RustFS corriendo (administra el warehouse en S3) y guarda su
     estado en el volumen `nessie-data`.
 
 ⏱️ **30-40 min**.
@@ -210,7 +222,7 @@ cd ../..
 **Checkpoint**: `terraform apply` termina sin error y crea el bucket `platinum`
 (los otros tres los adopta con bloques `import`).
 
-Para el Lab 8, pusheá y mirá que los tres workflows queden en verde.
+Para el Lab 8, pusheá y mirá que los workflows queden en verde.
 
 ⏱️ **40-50 min**.
 
@@ -281,14 +293,14 @@ Borra el estado **derivado** y preserva lo que cuesta caro volver a tener:
 
 | Se borra | Se preserva |
 |---|---|
-| Los dos warehouses en MinIO | Los buckets (bronze, silver, gold, platinum) |
+| Los dos warehouses en RustFS | Los buckets (bronze, silver, gold, platinum) |
 | El volumen `nessie-data` (ramas y commits) | `data/bronze/people.csv` (el dataset, versionado) |
 | Los secretos de Vault (modo dev) | `~/.ivy2/` (~300 MB de jars de Spark) |
 | `spark-warehouse/`, `iceberg_catalog.db`, `.dagster/` | Los modelos de Ollama (~5 GB) |
 | Los artefactos de `data/` (descargas, embeddings) | |
 
 Al final valida solo: Nessie tiene que quedar con **una sola rama, `main`**, y el
-secreto `minio` re-sembrado en Vault.
+secreto `s3` re-sembrado en Vault.
 
 !!! warning "Hay DOS warehouses, no uno"
     Es el error más fácil de cometer al resetear a mano. El Lab 2 usa el catálogo
@@ -305,8 +317,8 @@ Si preferís correrlo a mano, o querés entender qué toca cada paso:
 # 1. Bajar todo y borrar el estado de Nessie (el -v es lo que borra las ramas)
 docker compose down -v
 
-# 2. Levantar solo MinIO para poder limpiar los buckets
-docker compose up -d minio
+# 2. Levantar solo RustFS para poder limpiar los buckets
+docker compose up -d storage
 
 # 3. Vaciar los DOS warehouses con boto3 (los buckets NO se borran).
 #    Prefijos: iceberg/nessie-warehouse/ , iceberg/warehouse/ , people.csv
@@ -317,7 +329,7 @@ rm -f data/bronze/people_downloaded.csv data/silver/people_with_embeddings.json
 
 # 5. Volver a levantar y re-sembrar los secretos
 docker compose up -d
-docker exec vault vault kv put secret/minio access_key=admin secret_key=password
+docker exec vault vault kv put secret/s3 access_key=admin secret_key=password
 docker exec vault vault kv put secret/nessie user=admin password=admin
 ```
 
@@ -335,7 +347,7 @@ Tiene que aparecer **solo `main`**. Si ves `dev`, `staging` o `prod`, el volumen
 Nessie no se borró: revisá que hayas corrido `down -v` con el `-v`.
 
 !!! danger "Lo que NO hay que borrar"
-    - **`minio-data/`** — ahí viven tus buckets. Si lo borrás, tenés que volver a crear
+    - **`storage-data/`** — ahí viven tus buckets. Si lo borrás, tenés que volver a crear
       `bronze`, `silver`, `gold` y `platinum` antes de seguir.
     - **`data/bronze/people.csv`** — es el dataset del curso y está versionado. Si lo
       pisaste sin querer: `git checkout -- data/bronze/people.csv`.

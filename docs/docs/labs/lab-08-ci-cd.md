@@ -70,7 +70,7 @@ jobs:
 ```
 
 !!! note "Por qué no hay `terraform plan` acá"
-    Un `plan` necesita hablar con MinIO y Vault de verdad, y en el runner de GitHub
+    Un `plan` necesita hablar con RustFS y Vault de verdad, y en el runner de GitHub
     esos servicios no existen. Por eso el CI se queda en la validación **estática**:
     `fmt` verifica estilo, `init -backend=false` resuelve los providers sin tocar el
     state, y `validate` chequea sintaxis y referencias internas. Es lo que se puede
@@ -204,6 +204,35 @@ Ir a **GitHub → Actions** y verificar que los tres workflows quedan en verde.
 Envolver el badge en un link al workflow hace que se pueda clickear para ver la
 última corrida — un badge suelto solo muestra un color.
 
+### PASO 7 - (Bonus) El smoke test: correr el curso entero en CI
+
+Los tres workflows anteriores validan **sin levantar nada**: formato, tipos,
+definiciones. No te dicen si el Lakehouse *anda*. Para eso el repo trae
+`scripts/smoke-test.sh`, que hace el runbook del alumno completo (storage, Nessie,
+Spark, DuckDB, Dagster, Vault) y chequea la salida de cada checkpoint:
+
+```bash
+./scripts/smoke-test.sh
+```
+
+```text
+▸ Bloque 2 — Catálogo versionado (Lab 3)
+  Lab 3: crear ramas dev / staging / prod                    ✓ 0s
+  Lab 3: misma tabla, dos contenidos                         ✓ 5s
+  ...
+✓ 21 checkpoints en verde en 51s.
+```
+
+`.github/workflows/smoke.yml` lo corre en GitHub Actions: Docker y Java ya vienen en
+el runner, así que el stack entero levanta ahí adentro.
+
+!!! tip "Por qué también corre una vez por semana, sin que nadie pushee"
+    El workflow tiene un `schedule` (lunes 06:00 UTC). Tu código no cambió, pero las
+    imágenes de Docker y los jars de Maven viven en servidores **ajenos**. Cuando
+    MinIO dejó de publicar imágenes, el curso se rompió sin que cambiara una línea
+    del repo (ver [Lab 1](lab-01-storage.md)). Con el cron, eso te lo cuenta el CI
+    un lunes a la mañana, no un alumno en el medio de la clase.
+
 ## Checkpoint de validación
 
 !!! important
@@ -215,6 +244,7 @@ Envolver el badge en un link al workflow hace que se pueda clickear para ver la
 - **Dagster CI** en verde (`definitions validate`)
 - Los tres badges se ven en el README y linkean a su workflow
 - Un PR de prueba dispara los tres workflows
+- (Bonus) `./scripts/smoke-test.sh` termina en verde en tu máquina
 
 ## ¡Momento Click! 🎯
 
