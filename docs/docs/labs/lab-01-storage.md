@@ -33,8 +33,9 @@ consola web, que se levanta con un contenedor.
     de rumbo, se cambia la imagen otra vez y nada más.
 
     Alternativas igual de válidas: **Garage** (AGPL-3.0, hecho en Francia, financiado
-    por NLnet/NGI de la Unión Europea) y **SeaweedFS** (Apache-2.0). Las elegimos
-    menos para el curso porque requieren más pasos de configuración inicial.
+    por NLnet/NGI de la Unión Europea) y **SeaweedFS** (Apache-2.0). Para el curso
+    elegimos RustFS porque es el más simple de levantar; Garage lo podés probar al
+    lado en el PASO 9 (opcional).
 
 ## Objetivo del lab
 
@@ -181,6 +182,65 @@ python src/storage/test_storage.py
 Tiene que terminar con `Archivo descargado correctamente.` y la lista de objetos
 del bucket.
 
+### PASO 9 - (Opcional) La alternativa europea: Garage
+
+RustFS lo desarrolla una empresa, igual que MinIO: el riesgo de que cambie de rumbo
+es el mismo. **Garage** es otro modelo: lo hace **Deuxfleurs**, una asociación sin
+fines de lucro francesa, con financiamiento público europeo (NLnet / NGI). Está
+pensado para clusters chicos repartidos en varios lugares — por ejemplo, tres
+servidores en tres casas — y no para reemplazar a AWS.
+
+| | RustFS (el del curso) | Garage |
+|---|---|---|
+| Licencia | Apache-2.0 | AGPL-3.0 |
+| Quién lo hace | Una empresa | Una asociación sin fines de lucro (UE) |
+| Consola web | Sí | No: todo por CLI |
+| Claves | Las elegís (`admin` / `password`) | Formato propio (`GK` + 24 hex) |
+| Cubre de S3 | Casi todo, incluida la API admin de MinIO | Lo esencial (sin versionado de objetos, por ejemplo) |
+
+Lo vas a levantar **al lado** del storage del curso, en el puerto 3900, sin tocar nada
+de lo anterior:
+
+```bash
+docker compose -f docker-compose.garage.yml up -d
+./scripts/garage-setup.sh
+```
+
+Lo que en RustFS hiciste con tres clicks, en Garage son cuatro pasos de CLI (están
+comentados en `scripts/garage-setup.sh`): asignarle disco al nodo, importar una
+clave, crear los buckets y **darle permiso a la clave sobre cada bucket** — en Garage
+una clave nueva no ve nada hasta que se lo das. Tiene que terminar con:
+
+```text
+Garage listo en http://localhost:3900
+  access key: GK0123456789abcdef01234567
+```
+
+Ahora corré el mismo código S3 contra los dos servidores:
+
+```bash
+python src/storage/compare_backends.py
+```
+
+```text
+storage del curso (:9000)    15 filas  ·  ETag b569456740a6b73148a88d65dee6cbd1
+Garage (:3900)               15 filas  ·  ETag b569456740a6b73148a88d65dee6cbd1
+
+Mismo código, mismo archivo, misma huella. Lo único que cambió fue la URL.
+```
+
+El **ETag** es el MD5 del archivo según el protocolo S3. Dos servidores escritos por
+equipos distintos, con modelos de negocio distintos, devuelven exactamente la misma
+huella: eso es lo que significa que hablen el mismo protocolo.
+
+!!! note "¿Y si quisiera usar Garage para todo el curso?"
+    Se puede, pero tendrías que cambiar las credenciales en todos lados (las de
+    Garage tienen otro formato), apuntar Nessie a Garage, y reescribir el Lab 7: el
+    provider de Terraform `minio` no habla con Garage. Por eso el curso usa RustFS y
+    deja Garage como comparación.
+
+    Para bajarlo: `docker compose -f docker-compose.garage.yml down -v`.
+
 ## Checkpoint de validación
 
 !!! important
@@ -190,6 +250,7 @@ del bucket.
 - La consola abre en <http://localhost:9001/rustfs/console/>
 - Los buckets `bronze`, `silver` y `gold` existen
 - `test_storage.py` sube y descarga `people.csv` sin errores
+- (Opcional) `compare_backends.py` muestra el mismo ETag en los dos servidores
 
 ## ¡Momento Click! 🎯
 

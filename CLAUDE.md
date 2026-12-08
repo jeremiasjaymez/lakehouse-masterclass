@@ -36,6 +36,9 @@ publicar imágenes; el Lab 1 cuenta la historia.
 - El código en `src/` y `lakehouse_dagster/` **no nombra el producto**: habla con
   "el storage S3" en `localhost:9000`. El Momento Click del Lab 1 hace
   `grep -ri rustfs src/` y espera cero resultados.
+- Garage (AGPL-3.0, UE) es la alternativa **opcional** del PASO 9 del Lab 1:
+  `docker-compose.garage.yml` (proyecto aparte, puerto 3900), `scripts/garage-setup.sh`
+  y `src/storage/compare_backends.py`. Se compara al lado, no reemplaza al storage.
 - El secreto de Vault es `secret/s3`. El provider de Terraform se sigue llamando
   `minio` (`aminueza/minio`) porque RustFS implementa esa API: es lo único que queda.
 
