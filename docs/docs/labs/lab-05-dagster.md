@@ -13,6 +13,7 @@ Un Lakehouse sin orquestación son scripts cron sueltos y esperanza. Podríamos 
 - Integrar Spark dentro de Dagster.
 - Ejecutar pipelines manualmente y con schedules.
 - Visualizar lineage.
+- Escribir el resultado como tabla Iceberg en el catálogo (`nessie.gold.people`).
 
 ## Prerrequisitos
 
@@ -204,6 +205,43 @@ En la UI:
 - Click en `gold_people`
 - Verás el grafo: `bronze_people -> silver_people -> gold_people`
 
+### PASO 12 - Llevar gold al Lakehouse
+
+Fijate en algo incómodo: `gold_people` es un DataFrame **en memoria**. Cuando termina
+el run, desaparece. Dagster orquestó, pero el Lakehouse no se enteró de nada.
+
+El asset `gold_people_iceberg`
+(`lakehouse_dagster/assets/gold/gold_people_iceberg.py`) lo escribe como tabla
+Iceberg en Nessie, **sin Spark**: usa `pyiceberg`, que escribe Parquet + metadata
+directo desde Python. Para 15 filas, levantar una JVM sobra.
+
+```python
+@asset(group_name="gold")
+def gold_people_iceberg(context, gold_people) -> MaterializeResult:
+    catalog = _catalog()                                  # Nessie, rama main
+    catalog.create_namespace_if_not_exists("gold")        # no se crean solos
+    ...
+    tabla.overwrite(pa.Table.from_pandas(gold_people))
+```
+
+Como depende de `gold_people` por nombre de parámetro, Dagster lo agrega solo al
+final del grafo. Necesita Nessie y el storage corriendo (`docker compose up -d`).
+
+**Materializalo** desde la UI (Assets → `gold_people_iceberg` → Materialize) o desde
+la terminal:
+
+```bash
+cd lakehouse_dagster
+dagster asset materialize -m lakehouse_dagster.definitions \
+  --select bronze_people,silver_people,gold_people,gold_people_iceberg
+```
+
+En el log tiene que aparecer:
+
+```text
+gold_people_iceberg - nessie.gold.people escrita: 15 filas
+```
+
 ## Checkpoint de validación
 
 !!! important
@@ -214,6 +252,8 @@ En la UI:
 - Podés ejecutar el pipeline
 - El lineage se muestra correctamente
 - Los assets se ejecutan en orden
+- `gold_people_iceberg` loguea `nessie.gold.people escrita: 15 filas`
+- `python src/duckdb/05_attach_nessie_catalog.py` lista `nessie.gold.people`
 
 ## ¡Momento Click! 🎯
 
@@ -229,6 +269,40 @@ En la UI:
     Eso es lo que no tenés con scripts sueltos + cron: **lineage, observabilidad y
     manejo de fallos integrados**. Dagster sabe qué alimenta qué sin que lo
     configures explícitamente.
+
+!!! success "Segundo click: lo que orquesta Dagster, lo encuentra cualquiera"
+    Después del PASO 12, volvé a la raíz del repo y corré el script de DuckDB del Lab 4:
+
+    ```bash
+    python src/duckdb/05_attach_nessie_catalog.py
+    ```
+
+    ```text
+    === Tablas del catálogo (descubiertas por nombre) ===
+       nessie.bronze.people
+       nessie.gold.people
+       nessie.silver.people
+       nessie.silver.people_partitioned
+    ```
+
+    `nessie.gold.people` la escribió **Python puro desde Dagster**, sin Spark, y
+    DuckDB la descubre por nombre sin saber quién la creó. Materializá el asset una
+    vez más y mirá el log de Nessie:
+
+    ```bash
+    curl -s "http://localhost:19120/api/v2/trees/main/history?max-records=3" | grep -o '"message" *: *"[^"]*"'
+    ```
+
+    ```text
+    "message" : "Update ICEBERG_TABLE gold.people"
+    "message" : "Update ICEBERG_TABLE gold.people"
+    "message" : "Create ICEBERG_TABLE gold.people"
+    ```
+
+    Cada materialización es un **commit en Nessie**, igual que los que hizo Spark en
+    el Lab 3. Ese es el punto de tener un solo catálogo: Spark, DuckDB y Dagster
+    hablan Iceberg REST, así que el motor que escribe y el que lee son
+    intercambiables.
 
 ## Troubleshooting frecuente
 
@@ -248,6 +322,14 @@ En la UI:
     **Assets no aparecen en la UI** → verificar que `definitions.py` importa y
     registra el módulo correspondiente con `load_assets_from_package_module`.
 
+    **`ModuleNotFoundError: No module named 's3fs'` en `gold_people_iceberg`** →
+    Nessie le dice a pyiceberg que use la capa de archivos de `fsspec`, que necesita
+    `s3fs`. Viene con el extra del `pyproject.toml`; si actualizaste el repo, corré
+    `uv sync` de nuevo.
+
+    **`Connection refused` en `gold_people_iceberg`** → Nessie no está corriendo:
+    `docker compose up -d`.
+
     **`dagster dev` corre pero la UI está en blanco** → verificar que
     `DAGSTER_HOME` apunta a un directorio existente. Crealo si no existe:
     ```bash
@@ -263,5 +345,7 @@ Al finalizar este lab, deberías tener:
 - Un job ETL
 - Un schedule diario
 - Lineage visual
+- `nessie.gold.people`: el gold del pipeline, como tabla Iceberg en el mismo
+  catálogo que usan Spark (Lab 4) y DuckDB
 - Integración lista para Spark e IA
 - Este es el motor de orquestación del Lakehouse.

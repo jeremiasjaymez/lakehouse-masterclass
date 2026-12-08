@@ -220,7 +220,7 @@ Spark, DuckDB, Dagster, Vault) y chequea la salida de cada checkpoint:
   Lab 3: crear ramas dev / staging / prod                    ✓ 0s
   Lab 3: misma tabla, dos contenidos                         ✓ 5s
   ...
-✓ 21 checkpoints en verde en 51s.
+✓ 22 checkpoints en verde en 45s.
 ```
 
 `.github/workflows/smoke.yml` lo corre en GitHub Actions: Docker y Java ya vienen en

@@ -185,8 +185,11 @@ cd lakehouse_dagster && dagster dev
 
 En <http://localhost:3000> → **Assets** → materializá `gold_people`.
 
-**Checkpoint**: Dagster ejecuta `bronze_people → silver_people → gold_people` en ese
-orden, y el grafo de lineage muestra las flechas. Después:
+**Checkpoint**: Dagster ejecuta `bronze_people → silver_people → gold_people →
+gold_people_iceberg` en ese orden, y el grafo de lineage muestra las flechas. El
+último loguea `nessie.gold.people escrita: 15 filas`, y
+`python src/duckdb/05_attach_nessie_catalog.py` ahora lista también
+`nessie.gold.people`. Después:
 
 ```bash
 cd lakehouse_dagster && uv run --extra dev pytest -v

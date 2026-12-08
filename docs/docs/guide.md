@@ -22,7 +22,7 @@ qué fila estás:
 | 2 | Se vuelve una tabla Iceberg con snapshots | ¿Cómo tengo transacciones y time travel sobre archivos? |
 | 3 | Pasa a `nessie.bronze.people`, con ramas | ¿Cómo pruebo cambios sin romper producción? |
 | 4 | Spark la limpia en `nessie.silver.people` | ¿Cómo transformo, y cómo la encuentra otro motor (DuckDB)? |
-| 5 | Dagster declara bronze → silver → gold | ¿Quién corre qué, en qué orden, y qué depende de qué? |
+| 5 | Dagster declara bronze → silver → gold y lo escribe en `nessie.gold.people` | ¿Quién corre qué, en qué orden, y qué depende de qué? |
 | 6 | Las credenciales salen del código a Vault | ¿Dónde van los secretos? |
 | 7 | Buckets y secretos pasan a ser código | ¿Cómo reconstruyo el entorno desde cero? |
 | 8 | Cada cambio se valida en CI | ¿Cómo sé que no rompí nada? |

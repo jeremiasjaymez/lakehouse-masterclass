@@ -138,8 +138,9 @@ check "Lab 4: DuckDB descubre tablas por nombre"    "nessie.silver.people"      
 block "Bloque 4 — Orquestación (Lab 5)"
 check "Lab 5: tests de Dagster"                     "passed" \
     bash -c "cd lakehouse_dagster && uv run --extra dev pytest -q"
-check "Lab 5: materializar bronze -> silver -> gold"  "RUN_SUCCESS" \
-    bash -c "cd lakehouse_dagster && uv run dagster asset materialize -m lakehouse_dagster.definitions --select bronze_people,silver_people,gold_people"
+check "Lab 5: bronze -> silver -> gold -> Iceberg"     "nessie.gold.people escrita: 15 filas" \
+    bash -c "cd lakehouse_dagster && uv run dagster asset materialize -m lakehouse_dagster.definitions --select bronze_people,silver_people,gold_people,gold_people_iceberg"
+check "Lab 5: DuckDB ve el gold que escribió Dagster" "nessie.gold.people"           "${PY[@]}" src/duckdb/05_attach_nessie_catalog.py
 
 # ── Bloque 5: secretos (Lab 6) ───────────────────────────────────────────────
 block "Bloque 5 — Secretos (Lab 6)"
