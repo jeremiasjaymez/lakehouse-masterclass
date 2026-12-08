@@ -1,7 +1,7 @@
 # LAB 7 - Terraform: Infraestructura como Código para el Lakehouse
 
 !!! tip
-    En este lab vas a declarar el estado inicial del Lakehouse como código: los buckets del medallón en MinIO y el secreto que consumen Spark y Dagster.
+    En este lab vas a declarar el estado inicial del Lakehouse como código: los buckets del medallón en RustFS y el secreto que consumen Spark y Dagster.
 
 ## ¿Por qué Terraform?
 
@@ -72,7 +72,7 @@ decisión existe.
 ## Prerrequisitos
 
 - LAB 0 a LAB 6 completados.
-- Docker funcionando, con `docker compose up -d` ya levantado (MinIO + Vault).
+- Docker funcionando, con `docker compose up -d` ya levantado (RustFS + Vault).
 - Entorno activado:
 
 ```bash
@@ -136,14 +136,15 @@ gestiona en este stack es el **estado inicial**: los recursos que viven *adentro
 esos servicios y que tus pipelines asumen que existen.
 
 ```text
-docker compose up -d     ← runtime      (MinIO, Nessie y Vault corriendo)
+docker compose up -d     ← runtime      (RustFS, Nessie y Vault corriendo)
 terraform apply          ← estado inicial (buckets + secreto en Vault)
 python src/spark/...     ← pipelines
 dagster dev              ← orquestación
 ```
 
 !!! danger "El orden importa"
-    Los providers `minio` y `vault` se conectan por HTTP a `localhost:9000` y
+    Los providers `minio` y `vault` se conectan por HTTP (el provider se llama
+    `minio` porque habla la API admin de MinIO, que RustFS implementa tal cual) a `localhost:9000` y
     `localhost:8200`. Si corrés `terraform apply` con los contenedores apagados,
     falla con un error de conexión — no con un mensaje lindo.
 
@@ -180,7 +181,7 @@ crash.log
 
 !!! danger "El state tiene tus secretos en texto plano"
     `terraform.tfstate` guarda el valor de **todos** los atributos, incluidos los
-    marcados `sensitive`. Acá eso es el token de Vault y el password de MinIO.
+    marcados `sensitive`. Acá eso es el token de Vault y el password de RustFS.
     Commitear el state es una fuga de credenciales, no un descuido de estilo.
 
 **Los providers** (`main.tf`)
@@ -234,9 +235,9 @@ de crearlo"*.
 **El secreto en Vault**
 
 ```hcl
-resource "vault_kv_secret_v2" "minio_creds" {
+resource "vault_kv_secret_v2" "s3_creds" {
   mount = "secret"
-  name  = "minio"
+  name  = "s3"
 
   data_json = jsonencode({
     access_key = var.minio_user
@@ -285,7 +286,7 @@ buckets_creados = [
   "gold",
   "platinum",
 ]
-vault_secret_path = "secret/data/minio"
+vault_secret_path = "secret/data/s3"
 ```
 
 ### PASO 5 - `platinum`: el recurso que Terraform crea de cero
@@ -293,10 +294,10 @@ vault_secret_path = "secret/data/minio"
 `bronze`, `silver` y `gold` se adoptan. **`platinum` no tiene bloque `import {}`**, así
 que Terraform lo crea desde cero — es el ejemplo de "recurso nuevo, nacido declarativo".
 
-Abrí la consola de MinIO en <http://localhost:9001> y confirmá que apareció.
+Abrí la consola de RustFS en <http://localhost:9001/rustfs/console/> y confirmá que apareció.
 
 Ahora probá el ciclo completo de IaC. Borrá el bucket `platinum` a mano desde la
-consola de MinIO y corré:
+consola de RustFS y corré:
 
 ```bash
 terraform plan
@@ -329,7 +330,7 @@ está declarado como código.
 - `terraform plan` muestra `3 to import, 2 to add` (los buckets adoptados, más
   `platinum` y el secreto de Vault)
 - `terraform apply` termina sin errores
-- El bucket `platinum` aparece en la consola de MinIO
+- El bucket `platinum` aparece en la consola de RustFS
 - `terraform output` muestra los cuatro buckets y el path del secreto
 - `09_spark_with_vault.py` lee las credenciales que sembró Terraform
 - `terraform.tfstate` **no** aparece en `git status`
@@ -349,7 +350,7 @@ está declarado como código.
 
     Acabás de tirar a la basura todo lo que Terraform sabía sobre tu infraestructura.
 
-    **2. Mirá los buckets en MinIO.** Siguen ahí. Los datos no se tocaron: el state
+    **2. Mirá los buckets en RustFS.** Siguen ahí. Los datos no se tocaron: el state
     describe la infra, no *es* la infra.
 
     **3. Corré `terraform apply` de nuevo.**
@@ -363,7 +364,7 @@ está declarado como código.
       # minio_s3_bucket.silver   will be imported
       # minio_s3_bucket.gold     will be imported
       # minio_s3_bucket.platinum will be created
-      # vault_kv_secret_v2.minio_creds will be created
+      # vault_kv_secret_v2.s3_creds will be created
 
     Plan: 3 to import, 2 to add, 0 to change, 0 to destroy.
     ```
@@ -386,7 +387,7 @@ está declarado como código.
 
     `platinum` es el único recurso sin bloque `import {}`. Sin ese bloque, Terraform
     no tiene forma de saber que el bucket ya existe en el mundo real: lo único que
-    ve es "está en mi código, no está en mi state, entonces hay que crearlo". Y MinIO
+    ve es "está en mi código, no está en mi state, entonces hay que crearlo". Y RustFS
     lo rechaza.
 
     La diferencia entre los tres que se recuperaron solos y el que quedó trabado es
@@ -449,7 +450,7 @@ está declarado como código.
     ```
 
     **`Error: Cannot import non-existent remote object`** → el bucket del bloque
-    `import {}` no existe en MinIO. Crealo desde la consola (<http://localhost:9001>)
+    `import {}` no existe en RustFS. Crealo desde la consola (<http://localhost:9001/rustfs/console/>)
     o comentá el `import {}` para que Terraform lo cree él.
 
     **`Error: BucketAlreadyOwnedByYou`** → estás creando un bucket que ya existe sin
@@ -479,7 +480,7 @@ está declarado como código.
 Al finalizar este lab, deberías tener:
 
 - Los cuatro buckets del medallón declarados como código, no creados a mano.
-- El secreto de MinIO en Vault sembrado por Terraform, consumido por Spark y Dagster.
+- El secreto de RustFS en Vault sembrado por Terraform, consumido por Spark y Dagster.
 - Un `apply` idempotente: podés correrlo mil veces y el resultado es el mismo.
 - Un state descartable, reconstruible desde el código con los bloques `import {}`.
 - Claridad sobre el límite: **Compose gestiona el runtime, Terraform el estado inicial.**

@@ -14,7 +14,7 @@ import pandas as pd
 from dagster import materialize
 from lakehouse_dagster.assets.bronze.bronze_people import bronze_people
 from lakehouse_dagster.assets.silver.silver_people import silver_people
-from lakehouse_dagster.assets.vault_demo.minio_check import minio_connectivity_check
+from lakehouse_dagster.assets.vault_demo.s3_check import s3_connectivity_check
 from lakehouse_dagster.resources.vault_resource import VaultResource
 
 # ─── 1. bronze_people lee el CSV real y devuelve un DataFrame ─────────────────
@@ -54,16 +54,16 @@ def test_vault_resource_devuelve_secreto():
         return_value=mock_resp,
     ):
         vault = VaultResource(addr="http://fake-vault:8200", token="root")
-        creds = vault.read_secret("minio")
+        creds = vault.read_secret("s3")
 
     assert creds["access_key"] == "admin"
     assert creds["secret_key"] == "password"
 
 
-# ─── 4. minio_connectivity_check con Vault y boto3 mockeados ─────────────────
+# ─── 4. s3_connectivity_check con Vault y boto3 mockeados ─────────────────
 
 
-def test_minio_connectivity_check_con_creds_validas():
+def test_s3_connectivity_check_con_creds_validas():
     mock_resp = MagicMock()
     mock_resp.json.return_value = {
         "data": {"data": {"access_key": "admin", "secret_key": "password"}}
@@ -81,19 +81,19 @@ def test_minio_connectivity_check_con_creds_validas():
             return_value=mock_resp,
         ),
         patch(
-            "lakehouse_dagster.assets.vault_demo.minio_check.boto3.client",
+            "lakehouse_dagster.assets.vault_demo.s3_check.boto3.client",
             return_value=mock_s3,
         ),
     ):
         result = materialize(
-            [minio_connectivity_check],
+            [s3_connectivity_check],
             resources={
                 "vault": VaultResource(addr="http://fake-vault:8200", token="root")
             },
         )
 
     assert result.success
-    buckets = result.output_for_node("minio_connectivity_check")
+    buckets = result.output_for_node("s3_connectivity_check")
     assert "bronze" in buckets
 
 

@@ -14,5 +14,5 @@ def read_secret(path):
 
 
 if __name__ == "__main__":
-    creds = read_secret("minio")
-    print("MinIO credentials:", creds)
+    creds = read_secret("s3")
+    print("Credenciales S3:", creds)

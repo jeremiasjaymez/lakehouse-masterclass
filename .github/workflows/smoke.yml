@@ -1,0 +1,56 @@
+name: Smoke test del curso
+
+# Corre el runbook del alumno de punta a punta (scripts/smoke-test.sh) contra el stack
+# real: storage + Nessie + Vault en Docker, Spark, DuckDB y Dagster.
+#
+# El cron semanal no es decorativo: las imágenes y los jars viven en registries
+# ajenos. Si un proveedor deja de publicar algo (como hizo MinIO), nos enteramos un
+# lunes a la mañana y no cuando un alumno abre un issue.
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"   # lunes 06:00 UTC
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+
+      # Spark 3.5 necesita Java 17 (o 11).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # ~300 MB de jars de Iceberg / hadoop-aws: cacheados entre corridas.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.ivy2
+          key: ivy2-${{ hashFiles('src/spark/utils.py') }}
+
+      - name: Instalar dependencias
+        run: uv sync
+
+      - name: Bajar imágenes (falla acá si un registry dejó de publicar)
+        run: docker compose pull
+
+      - name: Correr el curso
+        run: ./scripts/smoke-test.sh --yes
+
+      - name: Logs de cada paso
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-logs
+          path: .smoke-logs/

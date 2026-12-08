@@ -1,8 +1,8 @@
 # LAB 7 — Terraform: bootstrap declarativo del stack
 #
 # Qué hace este archivo:
-#   1. Adopta los buckets bronze/silver/gold y crea platinum en MinIO
-#   2. Siembra el secreto "minio" en Vault (el que leen Spark y Dagster)
+#   1. Adopta los buckets bronze/silver/gold y crea platinum en RustFS
+#   2. Siembra el secreto "s3" en Vault (el que leen Spark y Dagster)
 #
 # Qué NO hace: levantar contenedores.
 # Para eso usá: docker compose up -d
@@ -28,7 +28,8 @@ terraform {
   }
 }
 
-# Provider MinIO — asume docker compose ya corriendo en :9000
+# Provider "minio" — habla la API admin de MinIO, que RustFS implementa.
+# Asume docker compose ya corriendo en :9000
 provider "minio" {
   minio_server   = var.minio_server
   minio_user     = var.minio_user
@@ -87,16 +88,16 @@ resource "minio_s3_bucket" "platinum" {
 }
 
 # ─────────────────────────────────────────────
-# B) Secreto MinIO en Vault
+# B) Credenciales S3 en Vault
 #    Lo leen src/spark/09_spark_with_vault.py y el VaultResource de Dagster.
 # ─────────────────────────────────────────────
 
 # Nota: Vault en modo dev ya crea el mount "secret" automáticamente.
 # No lo gestionamos con Terraform para no chocar con él.
 
-resource "vault_kv_secret_v2" "minio_creds" {
+resource "vault_kv_secret_v2" "s3_creds" {
   mount = "secret"
-  name  = "minio"
+  name  = "s3"
 
   data_json = jsonencode({
     access_key = var.minio_user

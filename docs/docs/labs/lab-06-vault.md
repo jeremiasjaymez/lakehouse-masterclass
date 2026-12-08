@@ -75,7 +75,7 @@ búsquedas laborales. Pero ahora sabés que existe la alternativa libre y cómo 
 ## Objetivo del lab
 
 - Levantar Vault localmente con Docker.
-- Crear secretos (MinIO, Spark, Nessie, etc.).
+- Crear secretos (RustFS, Spark, Nessie, etc.).
 - Leer secretos desde Python.
 - Integrar Vault con pipelines.
 - Entender políticas y tokens.
@@ -172,10 +172,10 @@ Tenés que ver `secret/` con tipo `kv`.
 
 ### PASO 6 - Crear secretos del Lakehouse
 
-**Credenciales de MinIO** — el secreto que después consumen Spark, Dagster y Terraform:
+**Credenciales de RustFS** — el secreto que después consumen Spark, Dagster y Terraform:
 
 ```bash
-docker exec vault vault kv put secret/minio \
+docker exec vault vault kv put secret/s3 \
     access_key=admin \
     secret_key=password
 ```
@@ -202,7 +202,7 @@ docker exec vault vault kv put secret/spark \
 ### PASO 7 - Leer un secreto desde CLI
 
 ```bash
-docker exec vault vault kv get secret/minio
+docker exec vault vault kv get secret/s3
 ```
 
 ```text
@@ -227,14 +227,14 @@ python src/vault/read_secrets.py
 
 **Deberías ver**
 
-- MinIO credentials: {'access_key': 'admin', 'secret_key': 'password'}
+- Credenciales S3: {'access_key': 'admin', 'secret_key': 'password'}
 
 ### PASO 9 - Integrar Vault con Spark (opcional)
 
 Crear y ejecutar `src/spark/09_spark_with_vault.py`.
 
 ```bash
-vault kv put secret/minio access_key=wrong secret_key=wrong
+vault kv put secret/s3 access_key=wrong secret_key=wrong
 ```
 
 ```bash
@@ -242,7 +242,7 @@ python src/spark/09_spark_with_vault.py
 ```
 
 ```bash
-vault kv put secret/minio access_key=admin secret_key=password
+vault kv put secret/s3 access_key=admin secret_key=password
 ```
 
 ```bash
@@ -261,7 +261,7 @@ Prepará estos archivos:
 - `lakehouse_dagster/lakehouse_dagster/definitions.py`
 - `lakehouse_dagster/lakehouse_dagster/assets/__init__.py`
 - `lakehouse_dagster/lakehouse_dagster/assets/vault_demo/__init__.py`
-- `lakehouse_dagster/lakehouse_dagster/assets/vault_demo/minio_check.py`
+- `lakehouse_dagster/lakehouse_dagster/assets/vault_demo/s3_check.py`
 
 ## Checkpoint de validación
 
@@ -272,20 +272,20 @@ Prepará estos archivos:
 - Podés crear y leer secretos
 - Python puede leer secretos vía API
 - Dagster puede consumir secretos
-- Spark puede usar secretos para conectarse a MinIO
+- Spark puede usar secretos para conectarse a RustFS
 
 ## ¡Momento Click! 🎯
 
 !!! success "Secret rotation en vivo sin tocar el código"
     1. **Rompé las credenciales**:
     ```bash
-    docker exec vault vault kv put secret/minio access_key=wrong secret_key=wrong
+    docker exec vault vault kv put secret/s3 access_key=wrong secret_key=wrong
     ```
-    2. En la UI de Dagster, re-materializá el asset `minio_connectivity_check` → **rojo**.
-       El log muestra `InvalidAccessKeyId` — MinIO rechazó las creds inválidas.
+    2. En la UI de Dagster, re-materializá el asset `s3_connectivity_check` → **rojo**.
+       El log muestra `InvalidAccessKeyId` — RustFS rechazó las creds inválidas.
     3. **Restaurá las credenciales**:
     ```bash
-    docker exec vault vault kv put secret/minio access_key=admin secret_key=password
+    docker exec vault vault kv put secret/s3 access_key=admin secret_key=password
     ```
     4. Re-materializá de nuevo → **verde**.
 
@@ -296,6 +296,13 @@ Prepará estos archivos:
 ## Troubleshooting frecuente
 
 !!! warning "Si algo no anda"
+    **`KeyError: 'data'` en `read_secrets.py`** → el secreto no existe en Vault.
+    Vault corre en modo dev y guarda todo en memoria: si el contenedor se reinició,
+    los secretos se perdieron. Volvé a cargarlos:
+    ```bash
+    docker exec vault vault kv put secret/s3 access_key=admin secret_key=password
+    ```
+
     **`connection refused` en :8200** → Vault no está corriendo.
     ```bash
     docker compose -f docker-compose.vault.yml up -d
@@ -311,7 +318,7 @@ Prepará estos archivos:
     guarda todo en memoria. Después de un `docker compose down` (o de un
     `--force-recreate`) hay que re-sembrarlos:
     ```bash
-    docker exec vault vault kv put secret/minio access_key=admin secret_key=password
+    docker exec vault vault kv put secret/s3 access_key=admin secret_key=password
     docker exec vault vault kv put secret/nessie user=admin password=admin
     ```
     O directamente `terraform apply` (Lab 7), que los declara como código.
@@ -320,7 +327,7 @@ Prepará estos archivos:
     Si usás la CLI local, exportá las variables del PASO 3; si usás
     `docker exec`, levantá el contenedor con el compose del repo, que ya las trae.
 
-    **Asset `minio_connectivity_check` falla con `ResourceNotFound`** →
+    **Asset `s3_connectivity_check` falla con `ResourceNotFound`** →
     verificar que `VaultResource` está registrado en `definitions.py` bajo la
     clave `"vault"`.
 

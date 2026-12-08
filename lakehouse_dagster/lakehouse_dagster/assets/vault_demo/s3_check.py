@@ -1,16 +1,16 @@
 """
 PASO 10 — Dagster + Vault
-Asset de demostración: lee credenciales de MinIO desde Vault y las usa
+Asset de demostración: lee credenciales del storage S3 desde Vault y las usa
 para listar buckets reales. Si Vault tiene credenciales válidas → verde.
 Si se rotan a basura → rojo. El código nunca cambia.
 
 Para demostrar la rotación en vivo:
     # Romper
-    docker exec -it vault vault kv put secret/minio access_key=wrong secret_key=wrong
+    docker exec -it vault vault kv put secret/s3 access_key=wrong secret_key=wrong
     # Re-materializar → asset rojo (InvalidAccessKeyId)
 
     # Restaurar
-    docker exec -it vault vault kv put secret/minio access_key=admin secret_key=password
+    docker exec -it vault vault kv put secret/s3 access_key=admin secret_key=password
     # Re-materializar → asset verde
 """
 
@@ -26,16 +26,14 @@ def _mask(v: str) -> str:
 
 
 @asset(group_name="vault_demo")
-def minio_connectivity_check(
-    context: AssetExecutionContext, vault: VaultResource
-) -> list:
-    """Lee credenciales de Vault y las usa para listar los buckets de MinIO."""
+def s3_connectivity_check(context: AssetExecutionContext, vault: VaultResource) -> list:
+    """Lee credenciales de Vault y las usa para listar los buckets del storage S3."""
     # 1) Leer secreto desde Vault
-    creds = vault.read_secret("minio")
+    creds = vault.read_secret("s3")
     context.log.info(f"access_key desde Vault = {_mask(creds['access_key'])}")
     context.log.info("(las credenciales NO están en el código fuente)")
 
-    # 2) Usar las credenciales para conectarse a MinIO
+    # 2) Usar las credenciales para conectarse al storage S3
     s3 = boto3.client(
         "s3",
         endpoint_url="http://localhost:9000",
@@ -46,5 +44,5 @@ def minio_connectivity_check(
 
     # 3) Operación real: si las creds son inválidas, esto lanza ClientError
     buckets = [b["Name"] for b in s3.list_buckets()["Buckets"]]
-    context.log.info(f"Buckets MinIO accesibles: {buckets}")
+    context.log.info(f"Buckets S3 accesibles: {buckets}")
     return buckets

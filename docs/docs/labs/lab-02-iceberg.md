@@ -1,21 +1,21 @@
-# LAB 2 - Iceberg: Tablas ACID sobre MinIO
+# LAB 2 - Iceberg: Tablas ACID sobre RustFS
 
-Objetivo: crear tablas Iceberg sobre MinIO, entender snapshots, time travel y dejar listo el table format del Lakehouse.
+Objetivo: crear tablas Iceberg sobre RustFS, entender snapshots, time travel y dejar listo el table format del Lakehouse.
 
 ## ¿Por qué Iceberg?
 
-Tirar Parquets sueltos en un bucket no es un Lakehouse, es un pantano. Te faltan: transacciones ACID, schema evolution sin reescribir todo, time-travel y un manifiesto que evite escanear millones de archivos. **Apache Iceberg** te da todo eso como un table format abierto, neutral (gobernanza Apache), soportado por Spark, Flink, Trino, DuckDB, Snowflake y BigQuery. La gracia: tus datos siguen siendo Parquet en MinIO — Iceberg es solo metadata. Si mañana cambiás de motor de compute, las tablas siguen intactas.
+Tirar Parquets sueltos en un bucket no es un Lakehouse, es un pantano. Te faltan: transacciones ACID, schema evolution sin reescribir todo, time-travel y un manifiesto que evite escanear millones de archivos. **Apache Iceberg** te da todo eso como un table format abierto, neutral (gobernanza Apache), soportado por Spark, Flink, Trino, DuckDB, Snowflake y BigQuery. La gracia: tus datos siguen siendo Parquet en RustFS — Iceberg es solo metadata. Si mañana cambiás de motor de compute, las tablas siguen intactas.
 
 ## Objetivo del lab
 
 - Configurar un catálogo Iceberg.
-- Crear una tabla Iceberg sobre MinIO.
+- Crear una tabla Iceberg sobre RustFS.
 - Insertar datos y hacer time travel.
 
 ## Prerrequisitos
 
 - LAB 0 y LAB 1 completados.
-- MinIO corriendo en http://localhost:9000.
+- RustFS corriendo en http://localhost:9000.
 - Entorno activado:
 
 ```bash
@@ -34,7 +34,7 @@ Ahora solo vamos a:
 
 Una tabla Iceberg necesita un **catálogo**: el componente que sabe cuál es el
 snapshot vigente de cada tabla. En este lab usamos el catálogo más simple posible,
-el tipo `hadoop`: la metadata vive como archivos en MinIO, al lado de los datos.
+el tipo `hadoop`: la metadata vive como archivos en RustFS, al lado de los datos.
 
 - **Ventaja**: cero servicios extra. Solo necesitás el bucket.
 - **Límite**: no tiene ramas ni commits. Eso llega en el Lab 3 con Nessie.
@@ -58,12 +58,12 @@ el nombre del catálogo, no del formato.
     niveles, DuckDB obligado a leer por ruta). Es el "antes" que hace obvio el
     "después".
 
-### PASO 2 - Preparar datos de ejemplo en MinIO
+### PASO 2 - Preparar datos de ejemplo en RustFS
 
 Asegurate de que exista `data/bronze/people.csv` y que el bucket `bronze` esté creado:
 
 ```bash
-python src/minio/test_minio.py
+python src/storage/test_storage.py
 ```
 
 ### PASO 3 - Abrir DuckDB con soporte Iceberg
@@ -81,7 +81,7 @@ duckdb                                                      # CLI, si la tenés 
     Todos los pasos de este lab que muestran SQL de DuckDB también existen como
     scripts Python en `src/duckdb/`. Si no querés instalar la CLI, usá los scripts.
 
-### PASO 4 - Conectar DuckDB a MinIO
+### PASO 4 - Conectar DuckDB a RustFS
 
 **En DuckDB**
 
@@ -192,6 +192,12 @@ Deberías ver los datos antes del update.
 ## Troubleshooting frecuente
 
 !!! warning "Si algo no anda"
+    **`java.io.FileNotFoundException: ... metadata/version-hint.text`** con un
+    stacktrace enorme la primera vez que corrés `02_create_people_table.py` → no es
+    un error. El catálogo `hadoop` busca el archivo que dice cuál es la última versión
+    de la tabla; como la tabla todavía no existe, no lo encuentra y la crea. Si al
+    final ves `Tabla iceberg.bronze_people creada con 15 filas`, está todo bien.
+
     **`NoSuchTableException`** → corré primero `python src/spark/02_create_people_table.py`.
 
     **DuckDB no lee la tabla desde S3**
@@ -213,7 +219,7 @@ Deberías ver los datos antes del update.
 
 Al finalizar este lab, deberías tener:
 
-- Una tabla Iceberg creada sobre MinIO.
+- Una tabla Iceberg creada sobre RustFS.
 - Datos insertados y modificados.
 - Múltiples snapshots registrados.
 - Time travel funcionando.

@@ -79,7 +79,7 @@ fi
 
 command -v docker >/dev/null 2>&1 || die "Docker no está instalado o no está en el PATH."
 
-MINIO_URL="http://127.0.0.1:9000"
+S3_URL="http://127.0.0.1:9000"
 NESSIE_URL="http://localhost:19120"
 
 # ── Qué se borra y qué no ────────────────────────────────────────────────────
@@ -89,14 +89,14 @@ ${BOLD}Reset del entorno Lakehouse${RESET}
 ${DIM}$REPO_ROOT${RESET}
 
 ${BOLD}SE BORRA${RESET} (estado derivado — se regenera corriendo los labs)
-  · MinIO   bronze/iceberg/nessie-warehouse/   tablas del catálogo Nessie
-  · MinIO   bronze/iceberg/warehouse/          tablas del Lab 2 (catálogo hadoop)
-  · MinIO   bronze/people.csv                  lo vuelve a subir el Lab 1
-  · Docker  volumen nessie-data                ramas dev / staging / prod
-  · Docker  secretos de Vault                  modo dev: viven en memoria
-  · Local   spark-warehouse/  iceberg_catalog.db  .dagster/
-  · Local   data/bronze/people_downloaded.csv
-  · Local   data/silver/people_with_embeddings.json
+  · Storage  bronze/iceberg/nessie-warehouse/   tablas del catálogo Nessie
+  · Storage  bronze/iceberg/warehouse/          tablas del Lab 2 (catálogo hadoop)
+  · Storage  bronze/people.csv                  lo vuelve a subir el Lab 1
+  · Docker   volumen lakehouse-nessie-data      ramas dev / staging / prod
+  · Docker   secretos de Vault                  modo dev: viven en memoria
+  · Local    spark-warehouse/  iceberg_catalog.db  .dagster/
+  · Local    data/bronze/people_downloaded.csv
+  · Local    data/silver/people_with_embeddings.json
 
 ${BOLD}SE PRESERVA${RESET}
   · Los buckets (bronze, silver, gold, platinum)
@@ -119,29 +119,35 @@ fi
 
 # ── 1. Bajar servicios y borrar el estado de Nessie ──────────────────────────
 step "1/5  Bajando servicios y borrando el estado de Nessie"
-info "El -v borra el volumen nessie-data, donde viven las ramas y los commits."
-run docker compose down -v
+info "Sin -v: eso borraría también el volumen del storage, con los buckets adentro."
+run docker compose down --remove-orphans
+info "Borramos solo el volumen de Nessie, donde viven las ramas y los commits."
+if $DRY_RUN; then
+    run docker volume rm lakehouse-nessie-data
+else
+    docker volume rm lakehouse-nessie-data >/dev/null 2>&1 || true
+fi
 
-# ── 2. Levantar MinIO solo, para poder limpiar los buckets ───────────────────
-step "2/5  Levantando MinIO para limpiar los buckets"
-run docker compose up -d minio
+# ── 2. Levantar RustFS solo, para poder limpiar los buckets ───────────────────
+step "2/5  Levantando RustFS para limpiar los buckets"
+run docker compose up -d storage
 
 if ! $DRY_RUN; then
-    info "Esperando a que MinIO responda..."
+    info "Esperando a que RustFS responda..."
     for _ in $(seq 1 30); do
-        if curl -sf "$MINIO_URL/minio/health/live" >/dev/null 2>&1; then break; fi
+        if curl -sf "$S3_URL/health" >/dev/null 2>&1; then break; fi
         sleep 1
     done
-    curl -sf "$MINIO_URL/minio/health/live" >/dev/null 2>&1 \
-        || die "MinIO no respondió en 30s. Revisá 'docker logs minio'."
-    ok "MinIO respondiendo"
+    curl -sf "$S3_URL/health" >/dev/null 2>&1 \
+        || die "RustFS no respondió en 30s. Revisá 'docker logs storage'."
+    ok "RustFS respondiendo"
 fi
 
 # ── 3. Vaciar los DOS warehouses ─────────────────────────────────────────────
 # Ojo: son dos. El Lab 2 escribe en iceberg/warehouse/ (catálogo hadoop) y del
 # Lab 3 en adelante todo va a iceberg/nessie-warehouse/. Borrar solo el segundo
 # deja los snapshots viejos del Lab 2 y el time travel muestra datos de otra corrida.
-step "3/5  Vaciando los warehouses en MinIO (los buckets quedan)"
+step "3/5  Vaciando los warehouses en RustFS (los buckets quedan)"
 if $DRY_RUN; then
     echo "  ${DIM}\$ ${PY[*]}  # borra vía boto3, con estos prefijos del bucket 'bronze':${RESET}"
     echo "  ${DIM}      iceberg/nessie-warehouse/${RESET}"
@@ -217,7 +223,7 @@ if ! $DRY_RUN; then
     done
 fi
 
-run docker exec vault vault kv put secret/minio access_key=admin secret_key=password
+run docker exec vault vault kv put secret/s3 access_key=admin secret_key=password
 run docker exec vault vault kv put secret/nessie user=admin password=admin
 
 # ── Validación ───────────────────────────────────────────────────────────────
@@ -255,10 +261,10 @@ else
     warn "Se esperaba solo 'main'. ¿Corriste el paso 1 con el flag -v?"
 fi
 
-secreto=$(docker exec vault vault kv get -field=access_key secret/minio 2>/dev/null || echo "")
-[[ "$secreto" == "admin" ]] && ok "Secreto 'minio' sembrado en Vault" \
-                            || warn "No pude leer el secreto 'minio' de Vault"
+secreto=$(docker exec vault vault kv get -field=access_key secret/s3 2>/dev/null || echo "")
+[[ "$secreto" == "admin" ]] && ok "Secreto 's3' sembrado en Vault" \
+                            || warn "No pude leer el secreto 's3' de Vault"
 
 echo
 echo "${GREEN}${BOLD}Entorno reseteado.${RESET} Arrancá de nuevo desde el Bloque 1 del runbook:"
-echo "  ${DIM}python src/minio/test_minio.py${RESET}"
+echo "  ${DIM}python src/storage/test_storage.py${RESET}"

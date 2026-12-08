@@ -9,7 +9,7 @@
 Repositorio **educativo** para una masterclass de Data Lakehouse. No es un producto:
 cada decisión se juzga por si enseña bien, no por si es la más elegante.
 
-Stack: **Spark + Iceberg + Nessie + MinIO + Vault + Dagster + Terraform + Ollama**,
+Stack: **Spark + Iceberg + Nessie + RustFS + Vault + Dagster + Terraform + Ollama**,
 todo vía docker-compose y corriendo en una laptop (WSL2).
 
 Son 12 labs (0 a 11) en `docs/docs/labs/`, más el runbook de ejecución en
@@ -19,10 +19,28 @@ Son 12 labs (0 a 11) en `docs/docs/labs/`, más el runbook de ejecución en
 
 - Respuestas y comentarios de código en **español rioplatense informal**
   (vos, "che", "tirá", etc.).
-- El público son data engineers con experiencia media a senior: **no expliques
-  conceptos básicos** de Spark, SQL ni Python.
+- El público es **básico-intermedio**: sabe SQL y Python, no sabe Lakehouse. No
+  expliques qué es un DataFrame, pero sí cada concepto de Lakehouse (snapshot,
+  catálogo, asset, embedding) en una o dos frases la primera vez que aparece.
+  Los seniors vienen a ver **cómo se conectan las piezas**: cerrá cada lab
+  diciendo con qué pieza anterior se enchufa.
 - Prioridad pedagógica: cada paso tiene que tener un **"momento aha!" demostrable**,
   algo que el alumno vea en pantalla y no pueda ver de otra forma.
+
+## Storage: el protocolo, no el producto
+
+El storage es **RustFS** (Apache-2.0) en el servicio de Docker `storage`, puerto 9000
+(consola en `http://localhost:9001/rustfs/console/`). Antes era MinIO, que dejó de
+publicar imágenes; el Lab 1 cuenta la historia.
+
+- El código en `src/` y `lakehouse_dagster/` **no nombra el producto**: habla con
+  "el storage S3" en `localhost:9000`. El Momento Click del Lab 1 hace
+  `grep -ri rustfs src/` y espera cero resultados.
+- Garage (AGPL-3.0, UE) es la alternativa **opcional** del PASO 9 del Lab 1:
+  `docker-compose.garage.yml` (proyecto aparte, puerto 3900), `scripts/garage-setup.sh`
+  y `src/storage/compare_backends.py`. Se compara al lado, no reemplaza al storage.
+- El secreto de Vault es `secret/s3`. El provider de Terraform se sigue llamando
+  `minio` (`aminueza/minio`) porque RustFS implementa esa API: es lo único que queda.
 
 ## Arquitectura: un solo catálogo
 
@@ -46,7 +64,7 @@ Son 12 labs (0 a 11) en `docs/docs/labs/`, más el runbook de ejecución en
   Un script nuevo va con el número siguiente, no se renumeran los viejos.
 - Cada "paso opcional" (Vault, Terraform, etc.) **NO debe modificar archivos
   anteriores** — se agregan archivos nuevos para preservar el progreso pedagógico.
-- Credenciales de demo: MinIO `admin`/`password`, Vault token `root`. No son secretos
+- Credenciales de demo: RustFS `admin`/`password`, Vault token `root`. No son secretos
   reales, está OK que aparezcan en los `docker-compose.*.yml`.
   Los `.env` **sí** están gitigneados: se copian desde `.env.example`.
 - **Las imágenes Docker van pineadas por tag**, nunca `latest`. Un curso donde cada
@@ -69,7 +87,21 @@ uvx ruff@0.15.14 check . --fix          # la versión pineada es la que corre en
 uvx ruff@0.15.14 format .
 cd lakehouse_dagster && uv run --extra dev pytest -q
 cd docs && uv run --project .. --group docs mkdocs build --strict
+./scripts/smoke-test.sh --yes           # el curso entero contra el stack real
 ```
+
+El smoke test usa **los mismos textos** que los checkpoints del runbook. Si cambiás
+la salida de un script, actualizá lab + runbook + smoke test en el mismo cambio, y
+nunca aflojes un `check` para que pase.
+
+## Skills del proyecto
+
+En `.claude/skills/` (son públicos a propósito, ver
+`docs/docs/appendix/material-con-ia.md`):
+
+- `escribir-lab` — plantilla, audiencia, y correr cada paso antes de escribirlo.
+- `verificar-curso` — lint + tests + mkdocs + smoke test, y cómo leer una falla.
+- `cambiar-componente` — cuando una pieza del stack cambia de licencia o desaparece.
 
 Ojo: `uvx ruff` sin versión baja la última release y **puede discrepar con CI**
 (por ejemplo con `E402`). Usá siempre el pin.

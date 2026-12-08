@@ -1,7 +1,7 @@
 # src/spark/09_spark_with_vault.py
 """
 LAB 6 — Spark + Vault
-Demuestra cómo inyectar credenciales de MinIO en Spark leyéndolas de Vault
+Demuestra cómo inyectar credenciales del storage S3 en Spark leyéndolas de Vault
 en lugar de hardcodearlas (compará con src/spark/utils.py).
 """
 
@@ -21,8 +21,8 @@ def mask(value: str, visible: int = 3) -> str:
 
 
 # 1) Traer credenciales desde Vault
-print("== Paso 1: leyendo secreto 'minio' desde Vault ==")
-creds = read_secret("minio")
+print("== Paso 1: leyendo secreto 's3' desde Vault ==")
+creds = read_secret("s3")
 print(f"  access_key = {mask(creds['access_key'])}")
 print(f"  secret_key = {mask(creds['secret_key'])}")
 print("  (las credenciales NO están en el código fuente)\n")

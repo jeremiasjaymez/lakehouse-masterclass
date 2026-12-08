@@ -3,7 +3,7 @@ import requests
 
 def generate_sql(prompt):
     payload = {
-        "model": "llama3.1",
+        "model": "llama3.1:8b",
         "prompt": (
             "You are a SQL expert for Apache Spark with Iceberg tables.\n"
             "Available tables:\n"

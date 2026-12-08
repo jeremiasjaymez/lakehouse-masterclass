@@ -21,6 +21,15 @@ pre-work, guion minuto a minuto de las 4 sesiones y Demo Day.
 
 ---
 
+!!! success "La semana antes de cada cohorte: el smoke test"
+    ```bash
+    ./scripts/smoke-test.sh
+    ```
+    Corre el recorrido del alumno entero en tu máquina y chequea cada checkpoint.
+    Las imágenes y los jars viven en servidores ajenos: que haya andado el mes pasado
+    no garantiza que ande hoy (preguntale a MinIO). Si además mirás que el workflow
+    **Smoke test del curso** esté en verde en GitHub, llegás a la Sesión 1 sin sorpresas.
+
 ## 1. Formulario de postulación
 
 Seis preguntas, tres minutos. Copiá esto a un Google Form.
@@ -66,8 +75,8 @@ Mandalo apenas confirmás la vacante, con **una semana de anticipación**.
 >
 > ```bash
 > docker compose pull
-> ollama pull llama3.1
-> ollama pull nomic-embed-text
+> ollama pull llama3.1:8b
+> ollama pull nomic-embed-text:v1.5
 > ```
 >
 > **Paso 3 — Cacheá los jars de Spark** (esto tarda 2-3 min la primera vez):
@@ -79,9 +88,9 @@ Mandalo apenas confirmás la vacante, con **una semana de anticipación**.
 > **Paso 4 — Mandá TRES capturas** respondiendo este mail:
 >
 > ```bash
-> docker compose up -d && docker ps    # captura 1: minio, nessie y vault corriendo
+> docker compose up -d && docker ps    # captura 1: storage, nessie y vault corriendo
 > ollama list                          # captura 2: los dos modelos
-> python src/spark/01_test_spark.py    # captura 3: los números del 0 al 9
+> python src/spark/01_test_spark.py    # captura 3: los números del 0 al 4 y "Spark OK"
 > ```
 >
 > **Sin las tres capturas no hay lugar en la cohorte.** No es un trámite: es lo que
@@ -117,7 +126,7 @@ Mandalo apenas confirmás la vacante, con **una semana de anticipación**.
 |---|---|
 | 0:00-0:10 | **Empezá por el final.** Corré el RAG (`14_rag_answer_from_iceberg.py`) y mostrá el sistema terminado respondiendo con fuentes. "En 4 sesiones esto lo tenés vos." |
 | 0:10-0:20 | Arquitectura: los 4 problemas (storage, formato de tabla, catálogo, compute) y qué pieza resuelve cada uno. |
-| 0:20-0:45 | **MinIO**: levantar, crear buckets, subir el CSV. |
+| 0:20-0:45 | **RustFS**: levantar, crear buckets, subir el CSV. |
 | 0:45-1:10 | **Iceberg**: crear tabla, insertar, ver snapshots. |
 | 1:10-1:20 | ☕ Break |
 | 1:20-1:35 | 🎯 **Momento click 1 — Time travel.** Consultar el snapshot viejo y ver que las filas nuevas no están. |

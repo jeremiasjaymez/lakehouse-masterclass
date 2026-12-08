@@ -24,7 +24,9 @@ spark-warehouse/
 data/silver/people_with_embeddings.json
 data/bronze/people_downloaded.csv
 
-# MinIO local data
+# RustFS local data
+storage-data/
+# (minio-data/ es de versiones viejas del curso, antes de RustFS)
 minio-data/
 
 # Dagster temporary home directories
@@ -37,3 +39,8 @@ docs/site/
 # Caches de tooling
 .ruff_cache/
 .pytest_cache/
+# Logs del smoke test (scripts/smoke-test.sh)
+.smoke-logs/
+
+# Settings locales de Claude Code (los skills de .claude/skills/ sí se versionan)
+.claude/settings.local.json

@@ -10,7 +10,7 @@ dependencies = [
     "dagster-cloud==1.13.5",
     "ollama==0.6.2",
     "pandas==2.2.3",
-    "pyiceberg==0.11.1",
+    "pyiceberg[pyarrow,s3fs]==0.11.1",
     "pyspark==3.5.4",
 ]
 

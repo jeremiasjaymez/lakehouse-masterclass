@@ -25,15 +25,15 @@ El momento AHA de este lab es ver que el Lakehouse no solo sirve para datos anal
 ## Prerrequisitos
 
 - LAB 0 a LAB 10 completados.
-- MinIO funcionando.
+- RustFS funcionando.
 - Iceberg funcionando.
 - Spark funcionando.
 - Ollama instalado y corriendo.
 - Modelos descargados:
 
 ```bash
-ollama pull nomic-embed-text
-ollama pull llama3.1
+ollama pull nomic-embed-text:v1.5
+ollama pull llama3.1:8b
 ```
 
 - Entorno activado:
@@ -176,9 +176,26 @@ Más contexto no siempre significa mejor respuesta. Si traés chunks de más, po
     python src/spark/14_rag_answer_from_iceberg.py "¿En qué lab se configura Nessie?"
     ```
 
-    El primero contesta con seguridad y se lo inventa — `llama3.1` no tiene la menor
-    idea de que tu masterclass existe. El segundo contesta **con fuentes**, y las
-    fuentes son archivos de tu repo.
+    `llama3.1` no tiene la menor idea de que tu masterclass existe, así que el
+    primero o se lo inventa con total seguridad, o te dice que no sabe. En nuestra
+    corrida pasó lo segundo:
+
+    ```text
+    Respuesta sin RAG:
+    Lo siento, pero no tengo información sobre la configuración de Nessie en un lab
+    de Data Lakehouse. [...]
+    ```
+
+    El segundo contesta **con fuentes**, y las fuentes son archivos de tu repo:
+
+    ```text
+    Respuesta:
+    Se configura Nessie en el lab 3.
+
+    Fuentes recuperadas:
+    1. docs/docs/labs/lab-03-nessie.md :: LAB 3 - Nessie: Catálogo y Versionado de Datos (score=0.786)
+    2. docs/docs/labs/lab-03-nessie.md :: Objetivo del lab (score=0.766)
+    ```
 
     **Pero el click de verdad es este:** tu índice vectorial es una tabla Iceberg.
     Preguntale cosas con SQL:
@@ -191,11 +208,54 @@ Más contexto no siempre significa mejor respuesta. Si traés chunks de más, po
     """).show(truncate=False)
     ```
 
-    Y ahora mirá los snapshots:
+    Ahora volvé a indexar (`python src/spark/13_save_rag_index_iceberg.py`) y mirá el
+    log de Nessie:
+
+    ```bash
+    curl -s "http://localhost:19120/api/v2/trees/main/history?max-records=2" \
+      | grep -oE '"(hash|message)" *: *"[^"]*"'
+    ```
+
+    ```text
+    "hash" : "003922f242b92e097bd6ae2cccfa5d1e34756e4d0549816368c3c4111594119e"
+    "message" : "Update ICEBERG_TABLE gold.knowledge_chunks"
+    "hash" : "170dcdf55a2f77e4a848b37d913d723701deca9ad37a47a1c0bb44d262ca0efd"
+    "message" : "Create ICEBERG_TABLE gold.knowledge_chunks"
+    ```
+
+    Cada indexado es un commit. Con el hash del commit viejo, abrís una sesión de
+    Spark **parada en ese momento** (corrélo desde `src/spark/`, con tu hash):
 
     ```python
-    spark.sql("SELECT * FROM nessie.gold.knowledge_chunks.snapshots").show()
+    from utils import get_spark_with_nessie
+
+    spark = get_spark_with_nessie("rag-hoy", ref="main")
+    spark.sql("SELECT snapshot_id, committed_at FROM nessie.gold.knowledge_chunks.snapshots").show()
+    spark.stop()
+
+    spark = get_spark_with_nessie("rag-antes", ref="main@170dcdf55a2f77e4a848b37d913d723701deca9ad37a47a1c0bb44d262ca0efd")
+    spark.sql("SELECT snapshot_id, committed_at FROM nessie.gold.knowledge_chunks.snapshots").show()
     ```
+
+    ```text
+    +-------------------+-----------------------+
+    |snapshot_id        |committed_at           |
+    +-------------------+-----------------------+
+    |3071951371316471315|2026-12-08 22:41:40.469|     <- main hoy
+    +-------------------+-----------------------+
+    +-------------------+-----------------------+
+    |snapshot_id        |committed_at           |
+    +-------------------+-----------------------+
+    |5467757588245887985|2026-12-08 22:31:31.285|     <- main@170dcdf...
+    +-------------------+-----------------------+
+    ```
+
+    !!! note "Fijate: cada vez ves UN solo snapshot"
+        En el Lab 2 (catálogo `hadoop`) la tabla acumulaba snapshots y viajabas entre
+        ellos. Con Nessie no: cada commit guarda solo el snapshot actual de la tabla, y
+        **el historial vive en los commits de Nessie**. Por eso el time travel acá no
+        es `VERSION AS OF <snapshot>` sino `ref="main@<hash>"`: viajás con el catálogo
+        entero, todas las tablas juntas en el mismo instante, no tabla por tabla.
 
     ---
 
@@ -204,10 +264,10 @@ Más contexto no siempre significa mejor respuesta. Si traés chunks de más, po
     Eso significa que podés responder preguntas que en un vector DB tradicional son
     difíciles o directamente imposibles:
 
-    - *"¿Por qué el bot respondió esto la semana pasada?"* → viajás al snapshot de
-      esa fecha y reproducís el retrieval **exacto**.
+    - *"¿Por qué el bot respondió esto la semana pasada?"* → abrís el catálogo en el
+      commit de esa fecha y reproducís el retrieval **exacto**.
     - *"¿Qué cambió en el índice cuando reescribí el Lab 7?"* → un diff entre dos
-      snapshots.
+      commits.
     - *"Quiero probar un chunking nuevo sin romper el que anda"* → lo indexás en una
       rama de Nessie, comparás las respuestas de las dos ramas, y mergeás solo si
       mejoró.

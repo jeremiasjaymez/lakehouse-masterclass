@@ -1,0 +1,30 @@
+# Alternativa europea al storage del curso — ver Lab 1, "La alternativa europea".
+#
+# Garage (AGPL-3.0) lo desarrolla Deuxfleurs, una asociación francesa, con
+# financiamiento de NLnet / NGI (Unión Europea). Habla S3, igual que RustFS.
+#
+# Corre AL LADO del storage del curso, en otro puerto (3900), para comparar los dos:
+#
+#   docker compose -f docker-compose.garage.yml up -d
+#   ./scripts/garage-setup.sh
+#   python src/storage/compare_backends.py
+#
+# A diferencia de RustFS, Garage no trae consola web y las claves las genera él
+# (o se importan con un formato fijo: GK + 24 hex). Por eso el setup es un script.
+# Proyecto aparte: así el reset del curso (down --remove-orphans) no lo toca.
+name: lakehouse-garage
+
+services:
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: garage
+    ports:
+      - "3900:3900"   # API S3
+    volumes:
+      - ./infra/garage/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+
+volumes:
+  garage-meta:
+  garage-data:

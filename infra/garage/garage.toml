@@ -1,0 +1,24 @@
+# Configuración mínima de Garage para el curso: un solo nodo, sin replicación.
+# Ver docker-compose.garage.yml y la sección "La alternativa europea" del Lab 1.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+
+# Un nodo = una copia de cada objeto. En producción Garage se usa con 3 nodos
+# en 3 lugares distintos (replication_factor = 3): para eso fue diseñado.
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+# Secreto de demo, igual que admin/password: NO es un secreto real.
+rpc_secret = "1799bccfd7411eddcf9ebd316bc1f5287ad12a68094e1c6ac6abde7e6feae1ec"
+
+[s3_api]
+# Misma región que usa el resto del curso, para que boto3 firme igual.
+s3_region = "us-east-1"
+api_bind_addr = "[::]:3900"
+root_domain = ".s3.garage.localhost"
+
+[admin]
+api_bind_addr = "[::]:3903"
+admin_token = "token-de-demo-del-curso"

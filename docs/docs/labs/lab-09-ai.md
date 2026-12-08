@@ -20,7 +20,7 @@ Llamarle a OpenAI por cada fila de tu tabla es caro, lento y manda tus datos a o
 
 - LAB 0 a LAB 8 completados.
 - Spark funcionando.
-- MinIO funcionando.
+- RustFS funcionando.
 - Iceberg funcionando.
 - Dagster funcionando.
 - Entorno activado:
@@ -41,7 +41,7 @@ Este lab requiere instalar Ollama en WSL2.
 
 ```bash
 sudo apt-get install zstd
-curl -fsSL https://ollama.com/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.21 sh
 ```
 
 **Validar**
@@ -55,13 +55,13 @@ ollama --version
 **Modelo para embeddings**
 
 ```bash
-ollama pull nomic-embed-text
+ollama pull nomic-embed-text:v1.5
 ```
 
 **Modelo para SQL generation (LLM)**
 
 ```bash
-ollama pull llama3.1
+ollama pull llama3.1:8b
 ```
 
 ### PASO 3 - Crear carpeta IA
@@ -222,6 +222,13 @@ En la UI de Dagster:
 ## Troubleshooting frecuente
 
 !!! warning "Si algo no anda"
+    **`PYTHON_VERSION_MISMATCH: Python in worker has different version (3, 9) than
+    that in driver 3.12`** en `10_save_embeddings_iceberg.py` → no activaste el venv.
+    Este es el primer script que manda filas de pandas a los workers de Spark, y los
+    workers lanzan el `python3` que encuentran en el PATH. Activá el entorno
+    (`source .venv/bin/activate`) o fijalo a mano:
+    `export PYSPARK_PYTHON=$(pwd)/.venv/bin/python`.
+
     **`ConnectionError: [Errno 111] Connection refused` en localhost:11434** →
     Ollama no está corriendo:
 
@@ -230,11 +237,11 @@ En la UI de Dagster:
     curl http://localhost:11434/api/tags
     ```
 
-    **`model 'llama3.1' not found`** → falta bajarlo. Son ~4.7 GB:
+    **`model 'llama3.1:8b' not found`** → falta bajarlo. Son ~4.7 GB:
 
     ```bash
-    ollama pull llama3.1
-    ollama pull nomic-embed-text
+    ollama pull llama3.1:8b
+    ollama pull nomic-embed-text:v1.5
     ```
 
     **Los embeddings tardan muchísimo** → es normal en CPU. Son 15 filas, deberían
