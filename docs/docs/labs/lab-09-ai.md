@@ -222,6 +222,13 @@ En la UI de Dagster:
 ## Troubleshooting frecuente
 
 !!! warning "Si algo no anda"
+    **`PYTHON_VERSION_MISMATCH: Python in worker has different version (3, 9) than
+    that in driver 3.12`** en `10_save_embeddings_iceberg.py` → no activaste el venv.
+    Este es el primer script que manda filas de pandas a los workers de Spark, y los
+    workers lanzan el `python3` que encuentran en el PATH. Activá el entorno
+    (`source .venv/bin/activate`) o fijalo a mano:
+    `export PYSPARK_PYTHON=$(pwd)/.venv/bin/python`.
+
     **`ConnectionError: [Errno 111] Connection refused` en localhost:11434** →
     Ollama no está corriendo:
 

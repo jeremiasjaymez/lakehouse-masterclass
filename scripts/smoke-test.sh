@@ -73,6 +73,9 @@ command -v uv >/dev/null      || die "Falta uv (Lab 0)."
 java -version >/dev/null 2>&1 || die "Falta Java 17 (Spark lo necesita). Ver Lab 0."
 [[ -x .venv/bin/python ]]     || uv sync --quiet
 PY=(.venv/bin/python)
+# Sin el venv activado, los workers de Spark lanzan el `python3` del sistema y
+# Spark corta con PYTHON_VERSION_MISMATCH. El alumno activa el venv; acá lo fijamos.
+export PYSPARK_PYTHON="$REPO_ROOT/.venv/bin/python"
 echo "  ${GREEN}✓${RESET} docker, uv, java y .venv"
 
 if [[ "$WITH_AI" == auto ]]; then
@@ -155,6 +158,10 @@ if $WITH_AI; then
     block "Bloques 6 y 7 — IA y RAG (Labs 9 y 11)"
     check "Lab 9: embeddings locales"               "Embeddings generados para 15 filas" "${PY[@]}" src/ai/generate_embeddings.py
     check "Lab 9: embeddings como columna Iceberg"  "embedding"                         "${PY[@]}" src/spark/10_save_embeddings_iceberg.py
+    check "Lab 9: asset de IA en Dagster"           "RUN_SUCCESS" \
+        bash -c "cd lakehouse_dagster && uv run dagster asset materialize -m lakehouse_dagster.definitions --select bronze_people,silver_people_embeddings"
+    # El text-to-SQL (Lab 9) no se chequea a propósito: el LLM a veces genera SQL
+    # malo, y el lab lo enseña como parte de la lección. Un check ahí sería ruido.
     check "Lab 11: indexar la documentación"        "Tabla gold_knowledge_chunks guardada" "${PY[@]}" src/spark/13_save_rag_index_iceberg.py
     check "Lab 11: responder con fuentes"           "lab-03-nessie.md" \
         "${PY[@]}" src/spark/14_rag_answer_from_iceberg.py "¿En qué lab se configura Nessie?"
