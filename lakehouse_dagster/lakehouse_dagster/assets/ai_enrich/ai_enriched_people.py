@@ -12,6 +12,8 @@ def silver_people_embeddings():
     df = pd.read_csv(REPO_ROOT / "data" / "bronze" / "people.csv")
     # Embebemos la bio (texto con significado), no el nombre propio.
     df["embedding"] = df["bio"].apply(
-        lambda x: ollama.embeddings(model="nomic-embed-text", prompt=x)["embedding"]
+        lambda x: ollama.embeddings(model="nomic-embed-text:v1.5", prompt=x)[
+            "embedding"
+        ]
     )
     return df

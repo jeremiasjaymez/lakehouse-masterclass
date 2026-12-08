@@ -46,8 +46,8 @@ Seguí el [Lab 0](../labs/lab-00-setup-global.md) completo y después:
 ```bash
 uv sync                                   # dependencias Python
 docker compose pull                       # imágenes RustFS + Nessie + Vault
-ollama pull llama3.1                      # ~4.7 GB
-ollama pull nomic-embed-text              # ~275 MB
+ollama pull llama3.1:8b                      # ~4.7 GB
+ollama pull nomic-embed-text:v1.5              # ~275 MB
 python src/spark/01_test_spark.py         # prueba Spark y cachea ~300 MB de jars
 ```
 

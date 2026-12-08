@@ -79,7 +79,7 @@ export PYSPARK_PYTHON="$REPO_ROOT/.venv/bin/python"
 echo "  ${GREEN}✓${RESET} docker, uv, java y .venv"
 
 if [[ "$WITH_AI" == auto ]]; then
-    if curl -sf http://localhost:11434/api/tags 2>/dev/null | grep -q nomic-embed-text; then
+    if curl -sf http://localhost:11434/api/tags 2>/dev/null | grep -q nomic-embed-text:v1.5 && curl -sf http://localhost:11434/api/tags | grep -q llama3.1:8b; then
         WITH_AI=true
     else
         WITH_AI=false
@@ -169,5 +169,5 @@ fi
 
 echo
 echo "${GREEN}${BOLD}✓ ${PASSED} checkpoints en verde${RESET} en $(( $(date +%s) - START ))s."
-$WITH_AI || echo "${DIM}  (IA salteada: levantá Ollama con llama3.1 y nomic-embed-text para cubrirla)${RESET}"
+$WITH_AI || echo "${DIM}  (IA salteada: levantá Ollama con llama3.1:8b y nomic-embed-text:v1.5 para cubrirla)${RESET}"
 echo "${DIM}  Logs de cada paso en .smoke-logs/${RESET}"

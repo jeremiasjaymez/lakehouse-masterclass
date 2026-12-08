@@ -49,7 +49,7 @@ Ideal para workshops presenciales o sesiones sincrónicas de 4-8 horas.
     en vivo sobre el wifi de una sala:
 
     1. Lab 0 completo (WSL2 + Docker + uv + `uv sync`).
-    2. `ollama pull llama3.1` y `ollama pull nomic-embed-text` (PASO 11 del Lab 0).
+    2. `ollama pull llama3.1:8b` y `ollama pull nomic-embed-text:v1.5` (PASO 11 del Lab 0).
     3. Un `docker compose pull` para bajar RustFS, Nessie y Vault.
     4. Una corrida de `python src/spark/01_test_spark.py`, que cachea ~300 MB de
        jars en `~/.ivy2/`.

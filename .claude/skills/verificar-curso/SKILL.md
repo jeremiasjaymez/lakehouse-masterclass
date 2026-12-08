@@ -21,8 +21,8 @@ uvx ruff@0.15.14 check . --fix && uvx ruff@0.15.14 format .
 - El smoke test necesita Docker y Java 17. Si no hay Java en la máquina, se puede bajar
   un JDK portable al directorio temporal y exportar `JAVA_HOME` solo para esa corrida,
   sin instalar nada en el sistema.
-- Los bloques de IA corren solo si Ollama responde en `:11434` con `nomic-embed-text`.
-  Si se saltearon, decilo explícitamente en el resumen: **no** es lo mismo que "pasó".
+- Los bloques de IA corren solo si Ollama responde en `:11434` con `nomic-embed-text:v1.5`
+  y `llama3.1:8b`. Si se saltearon, decilo explícitamente en el resumen: **no** es lo mismo que "pasó".
 
 ## Cuando algo falla
 

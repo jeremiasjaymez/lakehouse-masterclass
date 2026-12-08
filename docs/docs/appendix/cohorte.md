@@ -75,8 +75,8 @@ Mandalo apenas confirmás la vacante, con **una semana de anticipación**.
 >
 > ```bash
 > docker compose pull
-> ollama pull llama3.1
-> ollama pull nomic-embed-text
+> ollama pull llama3.1:8b
+> ollama pull nomic-embed-text:v1.5
 > ```
 >
 > **Paso 3 — Cacheá los jars de Spark** (esto tarda 2-3 min la primera vez):

@@ -9,7 +9,7 @@ OUTPUT = Path("data/silver/people_with_embeddings.json")
 
 df = pd.read_csv("data/bronze/people.csv")
 df["embedding"] = df["bio"].apply(
-    lambda x: ollama.embeddings(model="nomic-embed-text", prompt=x)["embedding"]
+    lambda x: ollama.embeddings(model="nomic-embed-text:v1.5", prompt=x)["embedding"]
 )
 
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)

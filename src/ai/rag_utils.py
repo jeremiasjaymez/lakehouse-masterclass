@@ -6,8 +6,8 @@ from pathlib import Path
 import ollama
 import requests
 
-EMBEDDING_MODEL = "nomic-embed-text"
-GENERATION_MODEL = "llama3.1"
+EMBEDDING_MODEL = "nomic-embed-text:v1.5"  # tag explícito, nunca latest
+GENERATION_MODEL = "llama3.1:8b"  # ídem: tamaño y versión fijos
 MAX_CHUNK_CHARS = 1800
 
 

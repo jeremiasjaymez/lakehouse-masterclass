@@ -192,9 +192,10 @@ conviene bajarlos **ahora** y no en medio de la clase.
 
 ```bash
 sudo apt-get install -y zstd
-curl -fsSL https://ollama.com/install.sh | sh
-ollama pull llama3.1          # ~4.7 GB — generación (SQL, respuestas RAG)
-ollama pull nomic-embed-text  # ~275 MB — embeddings
+# Versión pineada, igual que las imágenes de Docker y los modelos
+curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.21 sh
+ollama pull llama3.1:8b          # ~4.7 GB — generación (SQL, respuestas RAG)
+ollama pull nomic-embed-text:v1.5  # ~275 MB — embeddings
 ```
 
 **Validar**

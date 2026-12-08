@@ -410,8 +410,8 @@ curso en `nessie.gold.knowledge_chunks` y responde preguntas con fuentes.
     → Ollama no está corriendo o falta el modelo:
 
     ```bash
-    ollama list          # ¿está nomic-embed-text?
-    ollama pull nomic-embed-text
+    ollama list          # ¿está nomic-embed-text:v1.5?
+    ollama pull nomic-embed-text:v1.5
     ```
 
     **El SQL del LLM falla con `TABLE_OR_VIEW_NOT_FOUND`** → inventó un nombre de
