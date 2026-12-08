@@ -12,7 +12,13 @@ services:
       RUSTFS_SECRET_KEY: password
       RUSTFS_CONSOLE_ENABLE: "true"
     volumes:
-      - ./storage-data:/data
+      # Volumen con nombre, no carpeta: en Linux/WSL2 la carpeta la crearía root y
+      # RustFS (que corre como usuario sin privilegios) no podría escribir.
+      - storage-data:/data
+
+volumes:
+  storage-data:
+    name: lakehouse-storage-data
 
 networks:
   default:

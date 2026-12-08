@@ -296,6 +296,13 @@ Prepará estos archivos:
 ## Troubleshooting frecuente
 
 !!! warning "Si algo no anda"
+    **`KeyError: 'data'` en `read_secrets.py`** → el secreto no existe en Vault.
+    Vault corre en modo dev y guarda todo en memoria: si el contenedor se reinició,
+    los secretos se perdieron. Volvé a cargarlos:
+    ```bash
+    docker exec vault vault kv put secret/s3 access_key=admin secret_key=password
+    ```
+
     **`connection refused` en :8200** → Vault no está corriendo.
     ```bash
     docker compose -f docker-compose.vault.yml up -d

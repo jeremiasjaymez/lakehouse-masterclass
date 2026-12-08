@@ -403,8 +403,9 @@ curso en `nessie.gold.knowledge_chunks` y responde preguntas con fuentes.
     ```
 
     **Las ramas de Nessie desaparecieron después de reiniciar Docker** → verificá que
-    el volumen `nessie-data` siga existiendo (`docker volume ls`). El compose usa
-    RocksDB justamente para que el estado persista; un `docker compose down -v` lo borra.
+    el volumen `lakehouse-nessie-data` siga existiendo (`docker volume ls`). El compose
+    usa RocksDB justamente para que el estado persista; un `docker compose down -v` lo
+    borra (y de paso también el volumen del storage, con tus buckets).
 
     **Dagster materializa `bronze/silver/gold` pero falla `silver_people_embeddings`**
     → Ollama no está corriendo o falta el modelo:

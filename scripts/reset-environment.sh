@@ -92,7 +92,7 @@ ${BOLD}SE BORRA${RESET} (estado derivado — se regenera corriendo los labs)
   · Storage  bronze/iceberg/nessie-warehouse/   tablas del catálogo Nessie
   · Storage  bronze/iceberg/warehouse/          tablas del Lab 2 (catálogo hadoop)
   · Storage  bronze/people.csv                  lo vuelve a subir el Lab 1
-  · Docker   volumen nessie-data                ramas dev / staging / prod
+  · Docker   volumen lakehouse-nessie-data      ramas dev / staging / prod
   · Docker   secretos de Vault                  modo dev: viven en memoria
   · Local    spark-warehouse/  iceberg_catalog.db  .dagster/
   · Local    data/bronze/people_downloaded.csv
@@ -119,8 +119,14 @@ fi
 
 # ── 1. Bajar servicios y borrar el estado de Nessie ──────────────────────────
 step "1/5  Bajando servicios y borrando el estado de Nessie"
-info "El -v borra el volumen nessie-data, donde viven las ramas y los commits."
-run docker compose down -v --remove-orphans
+info "Sin -v: eso borraría también el volumen del storage, con los buckets adentro."
+run docker compose down --remove-orphans
+info "Borramos solo el volumen de Nessie, donde viven las ramas y los commits."
+if $DRY_RUN; then
+    run docker volume rm lakehouse-nessie-data
+else
+    docker volume rm lakehouse-nessie-data >/dev/null 2>&1 || true
+fi
 
 # ── 2. Levantar RustFS solo, para poder limpiar los buckets ───────────────────
 step "2/5  Levantando RustFS para limpiar los buckets"

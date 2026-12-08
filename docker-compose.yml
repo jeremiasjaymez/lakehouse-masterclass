@@ -12,7 +12,9 @@ services:
       RUSTFS_SECRET_KEY: password
       RUSTFS_CONSOLE_ENABLE: "true"
     volumes:
-      - ./storage-data:/data
+      # Volumen con nombre, no carpeta: en Linux/WSL2 la carpeta la crearía root y
+      # RustFS (que corre como usuario sin privilegios) no podría escribir.
+      - storage-data:/data
 
   nessie:
     image: ghcr.io/projectnessie/nessie:0.108.4
@@ -55,8 +57,13 @@ services:
     cap_add:
       - IPC_LOCK
 
+# Nombres fijos: los comparten los composes por servicio (Lab 1, Lab 3) y el
+# reset puede borrar SOLO el de Nessie sin tocar los buckets.
 volumes:
+  storage-data:
+    name: lakehouse-storage-data
   nessie-data:
+    name: lakehouse-nessie-data
 
 networks:
   default:

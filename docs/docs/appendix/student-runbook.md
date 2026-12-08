@@ -29,8 +29,10 @@ Ejecutá los comandos **desde la raíz del repo** y con el entorno activado:
 
 ```bash
 cd ~/repos/lakehouse-masterclass
-source .venv/bin/activate
+source .venv/bin/activate        # el .venv lo crea el `uv sync` del Bloque 0
 ```
+
+Si el `source` dice `no such file or directory`, todavía no hiciste el Bloque 0.
 
 Los scripts leen rutas relativas (`data/bronze/people.csv`), así que correrlos desde
 otra carpeta falla con `FileNotFoundError`.
@@ -44,7 +46,8 @@ otra carpeta falla con `FileNotFoundError`.
 Seguí el [Lab 0](../labs/lab-00-setup-global.md) completo y después:
 
 ```bash
-uv sync                                   # dependencias Python
+uv sync                                   # dependencias Python (crea el .venv)
+source .venv/bin/activate
 docker compose pull                       # imágenes RustFS + Nessie + Vault
 ollama pull llama3.1:8b                      # ~4.7 GB
 ollama pull nomic-embed-text:v1.5              # ~275 MB
@@ -94,6 +97,13 @@ python src/duckdb/03_read_people_table_as_version.py   # time travel al primero
 - `03_read_people_table_as_version.py` viaja al snapshot viejo y muestra **15 filas**:
   Gaston y Gonzalo no aparecen.
 
+!!! tip "Un stacktrace de Java que no es un error"
+    La primera vez, `02_create_people_table.py` escupe un
+    `java.io.FileNotFoundException: ... version-hint.text` larguísimo y **después**
+    imprime `Tabla iceberg.bronze_people creada con 15 filas`. Es Spark preguntando
+    si la tabla ya existía: no existía, así que la crea. Si ves el mensaje final,
+    está todo bien.
+
 !!! note "Lo que tenés que registrar de este bloque"
     DuckDB leyó con `iceberg_scan('s3://bronze/iceberg/warehouse/bronze_people')`:
     **una ruta**. Acordate de esta incomodidad, porque el Lab 3 la resuelve.
@@ -136,7 +146,7 @@ curl http://localhost:19120/api/v1/trees/tree/staging/log
     docker logs nessie | tail -20
     ```
     Nessie necesita RustFS corriendo (administra el warehouse en S3) y guarda su
-    estado en el volumen `nessie-data`.
+    estado en el volumen `lakehouse-nessie-data`.
 
 ⏱️ **30-40 min**.
 
@@ -206,6 +216,11 @@ Tienen que pasar los 5 tests.
 **Objetivo**: sacar las credenciales del código y declarar la infra.
 
 ```bash
+# Cargar las credenciales en Vault (Lab 6). Vault corre en modo dev: guarda
+# todo en memoria, así que esto se repite cada vez que el contenedor reinicia.
+docker exec vault vault kv put secret/s3 access_key=admin secret_key=password
+docker exec vault vault kv put secret/nessie user=admin password=admin
+
 export VAULT_ADDR=http://localhost:8200
 export VAULT_TOKEN=root
 python src/vault/read_secrets.py
@@ -297,7 +312,7 @@ Borra el estado **derivado** y preserva lo que cuesta caro volver a tener:
 | Se borra | Se preserva |
 |---|---|
 | Los dos warehouses en RustFS | Los buckets (bronze, silver, gold, platinum) |
-| El volumen `nessie-data` (ramas y commits) | `data/bronze/people.csv` (el dataset, versionado) |
+| El volumen `lakehouse-nessie-data` (ramas y commits) | `data/bronze/people.csv` (el dataset, versionado) |
 | Los secretos de Vault (modo dev) | `~/.ivy2/` (~300 MB de jars de Spark) |
 | `spark-warehouse/`, `iceberg_catalog.db`, `.dagster/` | Los modelos de Ollama (~5 GB) |
 | Los artefactos de `data/` (descargas, embeddings) | |
@@ -317,8 +332,10 @@ secreto `s3` re-sembrado en Vault.
 Si preferís correrlo a mano, o querés entender qué toca cada paso:
 
 ```bash
-# 1. Bajar todo y borrar el estado de Nessie (el -v es lo que borra las ramas)
-docker compose down -v
+# 1. Bajar todo y borrar SOLO el estado de Nessie (ramas y commits).
+#    Ojo: `down -v` borraría también el volumen del storage, con tus buckets.
+docker compose down
+docker volume rm lakehouse-nessie-data
 
 # 2. Levantar solo RustFS para poder limpiar los buckets
 docker compose up -d storage
@@ -347,10 +364,11 @@ curl -s http://localhost:19120/api/v1/trees | python3 -m json.tool | grep '"name
 ```
 
 Tiene que aparecer **solo `main`**. Si ves `dev`, `staging` o `prod`, el volumen de
-Nessie no se borró: revisá que hayas corrido `down -v` con el `-v`.
+Nessie no se borró: revisá el `docker volume rm lakehouse-nessie-data`.
 
 !!! danger "Lo que NO hay que borrar"
-    - **`storage-data/`** — ahí viven tus buckets. Si lo borrás, tenés que volver a crear
+    - **El volumen `lakehouse-storage-data`** (ojo con `docker compose down -v`) — ahí
+      viven tus buckets. Si lo borrás, tenés que volver a crear
       `bronze`, `silver`, `gold` y `platinum` antes de seguir.
     - **`data/bronze/people.csv`** — es el dataset del curso y está versionado. Si lo
       pisaste sin querer: `git checkout -- data/bronze/people.csv`.

@@ -28,6 +28,7 @@ services:
 
 volumes:
   nessie-data:
+    name: lakehouse-nessie-data
 
 networks:
   default:

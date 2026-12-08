@@ -192,6 +192,12 @@ Deberías ver los datos antes del update.
 ## Troubleshooting frecuente
 
 !!! warning "Si algo no anda"
+    **`java.io.FileNotFoundException: ... metadata/version-hint.text`** con un
+    stacktrace enorme la primera vez que corrés `02_create_people_table.py` → no es
+    un error. El catálogo `hadoop` busca el archivo que dice cuál es la última versión
+    de la tabla; como la tabla todavía no existe, no lo encuentra y la crea. Si al
+    final ves `Tabla iceberg.bronze_people creada con 15 filas`, está todo bien.
+
     **`NoSuchTableException`** → corré primero `python src/spark/02_create_people_table.py`.
 
     **DuckDB no lee la tabla desde S3**

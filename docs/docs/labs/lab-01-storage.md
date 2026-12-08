@@ -73,8 +73,20 @@ services:
       RUSTFS_SECRET_KEY: password
       RUSTFS_CONSOLE_ENABLE: "true"
     volumes:
-      - ./storage-data:/data
+      - storage-data:/data      # volumen con nombre (ver nota)
+
+volumes:
+  storage-data:
+    name: lakehouse-storage-data
 ```
+
+!!! note "Por qué un volumen y no una carpeta del repo"
+    RustFS corre adentro del contenedor con un usuario sin privilegios (`rustfs`). Si
+    montás una carpeta (`./storage-data:/data`), en Linux y WSL2 esa carpeta la crea
+    `root` y RustFS no puede escribir: el contenedor arranca y se cae. Un volumen
+    con nombre hereda los permisos de la imagen, y en WSL2 además es más rápido.
+    (En Mac no se nota: Docker Desktop es permisivo con las carpetas. Lo encontró el
+    smoke test corriendo en Linux.)
 
 !!! note "Por qué la imagen está pineada"
     `rustfs/rustfs:1.0.7` y no `latest`. `latest` significa "lo que haya hoy": un
